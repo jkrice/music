@@ -69,14 +69,25 @@
       <button type="button" class="menu-btn" onclick="openModal('modalOctave')"><span>Piano Octave</span><span class="menu-val" id="sumOctave">All (A0–C8)</span></button>
       <button type="button" class="menu-btn" onclick="openModal('modalColor')"><span>Color / Quality</span><span class="menu-val" id="sumColor">Diatonic only</span></button>
       <button type="button" class="menu-btn" onclick="openModal('modalInversions')"><span>Chord Inversions</span><span class="menu-val" id="sumInversions">Root only</span></button>
-      <button type="button" class="menu-btn" onclick="openModal('modalSession')"><span>Auto-Advance &amp; Cards</span><span class="menu-val" id="sumSession">Off · 40 cards</span></button>
+      <button type="button" class="menu-btn" onclick="openModal('modalVoicing')"><span>Voicing</span><span class="menu-val" id="sumVoicing">Close position</span></button>
+      <button type="button" class="menu-btn" onclick="openModal('modalSession')" style="grid-column:1 / -1;"><span>Auto-Advance &amp; Cards</span><span class="menu-val" id="sumSession">Off · 40 cards</span></button>
       <button type="button" id="loadBtn" class="start-btn" onclick="startSession()">Start Session</button>
     </div>
   </div>
 
   <div id="modalCategory" class="modal-backdrop hidden" onclick="backdropClose(event,'modalCategory')">
     <div class="modal"><div class="modal-head"><h2 class="modal-title">Type</h2><button type="button" class="done-btn" onclick="closeModal('modalCategory')">Done</button></div>
-      <div class="field"><select id="category" onchange="savePrefs()"><option value="">All types</option><option value="intervals">Intervals</option><option value="triads">Triads</option><option value="sevenths">7th Chords</option><option value="extensions">7th Chord Extensions</option></select></div>
+      <div class="field">
+        <select id="category" onchange="savePrefs()">
+          <option value="">All types</option>
+          <option value="intervals">Intervals</option>
+          <option value="triads">Triads</option>
+          <option value="sevenths">7th Chords</option>
+          <option value="sevenths_common">7th Chords (common voicing)</option>
+          <option value="extensions">7th Chord Extensions</option>
+          <option value="extensions_common">7th Chord Extensions (common voicings)</option>
+        </select>
+      </div>
     </div>
   </div>
 
@@ -135,7 +146,22 @@
 
   <div id="modalInversions" class="modal-backdrop hidden" onclick="backdropClose(event,'modalInversions')">
     <div class="modal"><div class="modal-head"><h2 class="modal-title">Chord Inversions</h2><button type="button" class="done-btn" onclick="closeModal('modalInversions')">Done</button></div>
-      <label class="toggle-row"><input type="checkbox" id="inversionsToggle" onchange="savePrefs()" /><span>Include inversions for chords</span></label>
+      <label class="toggle-row"><input type="checkbox" id="inversionsToggle" onchange="savePrefs()" /><span>Include inversions for close-position chords</span></label>
+      <p class="note">Applies to Triads and Close-position 7th/Extended chords. Two-handed voicings (Shell, Drop 2, Open) use root-position piano layouts.</p>
+    </div>
+  </div>
+
+  <div id="modalVoicing" class="modal-backdrop hidden" onclick="backdropClose(event,'modalVoicing')">
+    <div class="modal"><div class="modal-head"><h2 class="modal-title">Voicing (7ths &amp; Extensions)</h2><button type="button" class="done-btn" onclick="closeModal('modalVoicing')">Done</button></div>
+      <div class="field">
+        <select id="voicing" onchange="savePrefs()">
+          <option value="close">Close position</option>
+          <option value="shell">Shell (LH + RH)</option>
+          <option value="drop2">Drop 2 (LH + RH)</option>
+          <option value="open">Open extensions (LH + RH)</option>
+        </select>
+      </div>
+      <p class="note">Two-handed voicings place the root/bass on the bass staff and guide tones/extensions on the treble staff, omitting the 5th (and 11th on 13ths; 3rd on maj11/dom11) when needed.</p>
     </div>
   </div>
 
@@ -160,7 +186,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2026-12-27-v1"; // Bump this string whenever you push updates
+    var APP_VERSION = "2026-12-27-v3"; // Bump this string whenever you push updates
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -217,6 +243,7 @@
       var cols = getCheckedValues("colorChips");
       $("sumColor").textContent = cols.length ? cols.map(function(c){ return c.replace(/_/g," "); }).join(", ") : "Diatonic only";
       $("sumInversions").textContent = $("inversionsToggle").checked ? "Included" : "Root only";
+      $("sumVoicing").textContent = selectText("voicing");
       var autoTxt = $("autoToggle").checked ? ("On (" + $("frontSec").value + "s / " + $("backSec").value + "s)") : "Off";
       var debugTxt = $("debugToggle").checked ? " · Debug" : "";
       $("sumSession").textContent = autoTxt + " · " + ($("limit").value || 40) + " cards" + debugTxt;
@@ -282,7 +309,7 @@
       return shifted.join(" ");
     }
 
-    function formatGrandMelodicVoice(seqNotes, isUpper, octShift, marker, keyAccs) {
+    function formatGrandMelodicVoice(seqNotes, isUpper, octShift, marker, keyAccs, useHand) {
       var anno = "";
       if (marker === "8va" || marker === "15ma") {
         anno = '"^' + marker + '"';
@@ -293,7 +320,7 @@
       var placed = false;
       for (var i = 0; i < seqNotes.length; i++) {
         var n = seqNotes[i];
-        var belongs = isUpper ? n.midi >= 60 : n.midi < 60;
+        var belongs = useHand ? (isUpper ? n.h === "RH" : n.h === "LH") : (isUpper ? n.midi >= 60 : n.midi < 60);
         if (belongs) {
           var pitch = formatAbcPitch(n.l, n.acc, n.o + octShift, keyAccs);
           if (anno && !placed) {
@@ -309,7 +336,89 @@
       return tokens.join(" ");
     }
 
-    function buildAbc(keyName, seqNotes, clefMode, mode, cat, keyAccs) {
+    function applyVoicingTemplate(noteObjs, cat, code, voicing) {
+      if (voicing === "close" || (cat !== "sevenths" && cat !== "extensions")) {
+        return null;
+      }
+      var spec = [];
+      var label = "";
+      var omits = "";
+
+      if (cat === "sevenths") {
+        if (voicing === "shell") {
+          spec = [{ i:0, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:3, o:0, h:"RH" }];
+          label = "Shell voicing";
+          omits = "omits 5";
+        } else if (voicing === "drop2") {
+          spec = [{ i:2, o:-1, h:"LH" }, { i:0, o:0, h:"LH" }, { i:1, o:0, h:"RH" }, { i:3, o:0, h:"RH" }];
+          label = "Drop 2 voicing";
+        } else {
+          spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }];
+          label = "Open shell voicing";
+          omits = "omits 5";
+        }
+      } else {
+        var is9 = code.indexOf("9") !== -1;
+        var is11 = code.indexOf("11") !== -1;
+        var is13 = code.indexOf("13") !== -1;
+        if (voicing === "shell") {
+          if (is9) {
+            spec = [{ i:0, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:3, o:0, h:"RH" }, { i:4, o:0, h:"RH" }];
+            label = "Shell + 9th";
+            omits = "omits 5";
+          } else if (is11) {
+            if (code === "min11") {
+              spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:5, o:0, h:"RH" }];
+              label = "Shell + 11th";
+              omits = "omits 5, 9";
+            } else {
+              spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:4, o:0, h:"RH" }, { i:5, o:0, h:"RH" }];
+              label = "Shell + 11th";
+              omits = "omits 3, 5";
+            }
+          } else {
+            spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:6, o:-1, h:"RH" }];
+            label = "Shell + 13th";
+            omits = "omits 5, 9, 11";
+          }
+        } else {
+          if (is9) {
+            spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:4, o:0, h:"RH" }];
+            label = "Open 9th voicing";
+            omits = "omits 5";
+          } else if (is11) {
+            if (code === "min11") {
+              spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:4, o:0, h:"RH" }, { i:5, o:0, h:"RH" }];
+              label = "Open 11th voicing";
+              omits = "omits 5";
+            } else {
+              spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:2, o:1, h:"RH" }, { i:4, o:0, h:"RH" }, { i:5, o:0, h:"RH" }];
+              label = "Open 11th voicing";
+              omits = "omits 3";
+            }
+          } else if (is13) {
+            spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:4, o:0, h:"RH" }, { i:6, o:-1, h:"RH" }];
+            label = "Open 13th voicing";
+            omits = "omits 5, 11";
+          }
+        }
+      }
+
+      var notes = [];
+      for (var s = 0; s < spec.length; s++) {
+        var st = spec[s];
+        var src = noteObjs[st.i];
+        if (!src) return null;
+        var o = src.o + st.o;
+        var midi = src.midi + st.o * 12;
+        if (midi < 21 || midi > 108) return null;
+        notes.push({ l:src.l, acc:src.acc, o:o, midi:midi, h:st.h });
+      }
+      notes.sort(function (a, b) { return a.midi - b.midi; });
+      return { notes: notes, label: label, omits: omits };
+    }
+
+    function buildAbc(keyName, seqNotes, clefMode, mode, cat, keyAccs, useHand) {
       var isHarmonic = mode === "harmonic";
       var isMelodic = mode === "ascending" || mode === "descending";
       var meter = "M:none";
@@ -323,8 +432,8 @@
       }
 
       if (clefMode === "grand") {
-        var upper = seqNotes.filter(function (n) { return n.midi >= 60; });
-        var lower = seqNotes.filter(function (n) { return n.midi < 60; });
+        var upper = seqNotes.filter(function (n) { return useHand ? n.h === "RH" : n.midi >= 60; });
+        var lower = seqNotes.filter(function (n) { return useHand ? n.h === "LH" : n.midi < 60; });
         var upSpec = getOttavaSpec(upper, "treble");
         var lowSpec = getOttavaSpec(lower, "bass");
 
@@ -333,8 +442,8 @@
           v1Music = upper.length ? formatOttava(upper, upSpec.octShift, upSpec.marker, keyAccs, true) : "z";
           v2Music = lower.length ? formatOttava(lower, lowSpec.octShift, lowSpec.marker, keyAccs, true) : "z";
         } else {
-          v1Music = formatGrandMelodicVoice(seqNotes, true, upSpec.octShift, upSpec.marker, keyAccs);
-          v2Music = formatGrandMelodicVoice(seqNotes, false, lowSpec.octShift, lowSpec.marker, keyAccs);
+          v1Music = formatGrandMelodicVoice(seqNotes, true, upSpec.octShift, upSpec.marker, keyAccs, useHand);
+          v2Music = formatGrandMelodicVoice(seqNotes, false, lowSpec.octShift, lowSpec.marker, keyAccs, useHand);
         }
         return "X:1\n" + meter + "\n" + unitLen + "\n%%score {1 | 2}\nK:" + keyName + "\nV:1 clef=treble\n" + v1Music + "|]\nV:2 clef=bass\n" + v2Music + "|]";
       }
@@ -345,15 +454,26 @@
     }
 
     function generateDeck(filters, limit) {
-      var cats = filters.category ? [filters.category] : Object.keys(CATALOG);
+      var rawCat = filters.category;
+      var forcedVoicing = null;
+      if (rawCat === "sevenths_common") {
+        rawCat = "sevenths";
+        forcedVoicing = "shell";
+      } else if (rawCat === "extensions_common") {
+        rawCat = "extensions";
+        forcedVoicing = "open";
+      }
+      var cats = rawCat ? [rawCat] : Object.keys(CATALOG);
       var keys = filters.key ? [filters.key] : Object.keys(KEYS);
       var modes = filters.mode ? [filters.mode] : ["harmonic","ascending","descending"];
       var octSet = filters.octaves && filters.octaves.length ? new Set(filters.octaves.map(Number)) : null;
       var colorSet = filters.colors && filters.colors.length ? new Set(filters.colors) : null;
+      var voicingMode = forcedVoicing || filters.voicing || "close";
       var out = [];
 
       for (var cIdx = 0; cIdx < cats.length; cIdx++) {
         var cat = cats[cIdx], items = CATALOG[cat], isChord = cat !== "intervals";
+        var useTwoHandVoicing = voicingMode !== "close" && (cat === "sevenths" || cat === "extensions");
         for (var kIdx = 0; kIdx < keys.length; kIdx++) {
           var keyName = keys[kIdx], keyAccs = KEYS[keyName];
           for (var oct = 0; oct <= 8; oct++) {
@@ -381,10 +501,33 @@
                 }
                 if (!valid || (!colorSet && !allDiatonic)) continue;
 
-                var maxInv = (isChord && filters.inversions) ? noteObjs.length - 1 : 0;
                 var keyLabel = keyName.slice(-1) === "m" ? keyName.slice(0,-1) + " minor" : keyName + " major";
                 var rootTxt = rLetter + ACC_TXT[String(rAcc)];
                 var label = cat === "sevenths" ? "7th chord" : cat === "extensions" ? "extended chord" : cat.slice(0,-1);
+
+                if (useTwoHandVoicing) {
+                  var vRes = applyVoicingTemplate(noteObjs, cat, code, voicingMode);
+                  if (!vRes) continue;
+                  var vNotes = vRes.notes;
+                  var vTxt = vNotes.map(function (n) { return n.l + ACC_TXT[String(n.acc)] + n.o; });
+                  var vTitle = rootTxt + " " + name + " (" + code + ") — " + vRes.label + (vRes.omits ? " (" + vRes.omits + ")" : "");
+                  for (var mIdx = 0; mIdx < modes.length; mIdx++) {
+                    var mode = modes[mIdx];
+                    var seqNotes = mode === "descending" ? vNotes.slice().reverse() : vNotes;
+                    var seqTxt = mode === "descending" ? vTxt.slice().reverse() : vTxt;
+                    out.push({
+                      prompt: "Identify this " + label + " (" + mode + ")",
+                      abc: buildAbc(keyName, seqNotes, "grand", mode, cat, keyAccs, true),
+                      staffwidth: Math.round((mode === "harmonic" ? 210 : 140 + 45 * seqNotes.length) * 1.2),
+                      answerTitle: vTitle,
+                      answerNotes: seqTxt.join(mode === "harmonic" ? " – " : " → "),
+                      answerMeta: "Key: " + keyLabel + " · Color: " + color.replace(/_/g," ") + " · grand staff · Octave " + oct + " · " + vRes.label
+                    });
+                  }
+                  continue;
+                }
+
+                var maxInv = (isChord && filters.inversions) ? noteObjs.length - 1 : 0;
 
                 for (var inv = 0; inv <= maxInv; inv++) {
                   var voiced = [], invValid = true;
@@ -417,17 +560,17 @@
                   var invLabel = isChord ? (ORD[inv] || (inv + "th inversion")) : "";
                   var title = cat === "intervals" ? name + " (" + code + ")" : rootTxt + " " + name + " (" + code + ")" + (filters.inversions ? " — " + invLabel : "");
 
-                  for (var mIdx = 0; mIdx < modes.length; mIdx++) {
-                    var mode = modes[mIdx];
-                    if (mode === "descending" && code === "P1") continue;
-                    var seqNotes = mode === "descending" ? voiced.slice().reverse() : voiced;
-                    var seqTxt = mode === "descending" ? txtNotes.slice().reverse() : txtNotes;
+                  for (var mIdx2 = 0; mIdx2 < modes.length; mIdx2++) {
+                    var mode2 = modes[mIdx2];
+                    if (mode2 === "descending" && code === "P1") continue;
+                    var seqNotes2 = mode2 === "descending" ? voiced.slice().reverse() : voiced;
+                    var seqTxt2 = mode2 === "descending" ? txtNotes.slice().reverse() : txtNotes;
                     out.push({
-                      prompt: "Identify this " + label + " (" + mode + ")",
-                      abc: buildAbc(keyName, seqNotes, clefMode, mode, cat, keyAccs),
-                      staffwidth: Math.round((mode === "harmonic" ? 210 : 140 + 45 * seqNotes.length) * 1.2),
+                      prompt: "Identify this " + label + " (" + mode2 + ")",
+                      abc: buildAbc(keyName, seqNotes2, clefMode, mode2, cat, keyAccs, false),
+                      staffwidth: Math.round((mode2 === "harmonic" ? 210 : 140 + 45 * seqNotes2.length) * 1.2),
                       answerTitle: title,
-                      answerNotes: seqTxt.join(mode === "harmonic" ? " – " : " → "),
+                      answerNotes: seqTxt2.join(mode2 === "harmonic" ? " – " : " → "),
                       answerMeta: "Key: " + keyLabel + " · Color: " + color.replace(/_/g," ") + " · " + (clefMode === "grand" ? "grand staff" : clef + " clef") + " · Octave " + oct + (isChord ? " · " + invLabel : "")
                     });
                   }
@@ -491,7 +634,7 @@
         category:$("category").value, key:$("key").value,
         octaves:getCheckedValues("octaveChips"), clef:$("clef").value,
         colors:getCheckedValues("colorChips"), mode:$("mode").value,
-        inversions:$("inversionsToggle").checked
+        inversions:$("inversionsToggle").checked, voicing:$("voicing").value
       }, Math.max(1, Math.min(500, Number($("limit").value) || 40)));
       idx = 0; showFlashcardScreen(); renderCard();
     }
@@ -506,7 +649,7 @@
           category:$("category").value, key:$("key").value,
           octaves:getCheckedValues("octaveChips"), clef:$("clef").value,
           colors:getCheckedValues("colorChips"), mode:$("mode").value,
-          inversionsToggle:$("inversionsToggle").checked,
+          inversionsToggle:$("inversionsToggle").checked, voicing:$("voicing").value,
           autoToggle:$("autoToggle").checked, frontSec:$("frontSec").value, backSec:$("backSec").value,
           limit:$("limit").value, debugToggle:$("debugToggle").checked
         }));
@@ -519,7 +662,7 @@
         var saved = localStorage.getItem("musicFlashcardsPrefs");
         if (saved) {
           var p = JSON.parse(saved);
-          ["category","key","clef","mode","frontSec","backSec","limit"].forEach(function (id) { if (p[id] !== undefined && $(id)) $(id).value = p[id]; });
+          ["category","key","clef","mode","voicing","frontSec","backSec","limit"].forEach(function (id) { if (p[id] !== undefined && $(id)) $(id).value = p[id]; });
           if (Array.isArray(p.octaves)) {
             var oSet = new Set(p.octaves.map(String)), oCbs = document.querySelectorAll('#octaveChips input[type="checkbox"]');
             for (var o = 0; o < oCbs.length; o++) oCbs[o].checked = oSet.has(oCbs[o].value);
