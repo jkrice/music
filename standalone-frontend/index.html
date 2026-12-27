@@ -10,11 +10,11 @@
     * { box-sizing:border-box; }
     body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); max-width:720px; margin:0 auto; padding:1rem 0.9rem 3rem; font-size:16px; }
     h1 { font-size:1.55rem; margin:0 0 1rem; }
-    .menu-list { display:flex; flex-direction:column; gap:0.7rem; margin-bottom:1.25rem; }
-    .menu-btn { width:100%; display:flex; justify-content:space-between; align-items:center; gap:0.75rem; padding:1rem 1.05rem; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; font-size:1rem; font-weight:600; text-align:left; cursor:pointer; }
+    .menu-list { display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem; }
+    .menu-btn { width:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:0.25rem; padding:1rem 0.65rem; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; font-size:1rem; font-weight:600; text-align:center; cursor:pointer; }
     .menu-btn:active { background:var(--panel); }
-    .menu-val { font-size:0.9rem; font-weight:500; color:var(--primary); text-align:right; max-width:52%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .start-btn { width:100%; padding:1.05rem; font-size:1.1rem; font-weight:700; border:none; border-radius:12px; background:var(--primary); color:#fff; cursor:pointer; }
+    .menu-val { font-size:0.82rem; font-weight:500; color:var(--primary); text-align:center; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .start-btn { grid-column:1 / -1; width:100%; padding:1.05rem; margin-top:0.25rem; font-size:1.1rem; font-weight:700; border:none; border-radius:12px; background:var(--primary); color:#fff; cursor:pointer; }
     .modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,0.48); display:flex; align-items:flex-start; justify-content:center; padding:0; z-index:100; }
     @media (min-width:640px) { .modal-backdrop { padding:1.25rem 1rem 1rem; } }
     .modal { background:var(--surface); width:100%; max-width:540px; max-height:85vh; overflow-y:auto; border-radius:0 0 18px 18px; padding:1.2rem 1.1rem 1.4rem; }
@@ -66,8 +66,8 @@
       <button type="button" class="menu-btn" onclick="openModal('modalColor')"><span>Color / Quality</span><span class="menu-val" id="sumColor">Diatonic only</span></button>
       <button type="button" class="menu-btn" onclick="openModal('modalInversions')"><span>Chord Inversions</span><span class="menu-val" id="sumInversions">Root only</span></button>
       <button type="button" class="menu-btn" onclick="openModal('modalSession')"><span>Auto-Advance &amp; Cards</span><span class="menu-val" id="sumSession">Off · 40 cards</span></button>
+      <button type="button" id="loadBtn" class="start-btn" onclick="startSession()">Start Session</button>
     </div>
-    <button type="button" id="loadBtn" class="start-btn" onclick="startSession()">Start Session</button>
   </div>
 
   <div id="modalCategory" class="modal-backdrop hidden" onclick="backdropClose(event,'modalCategory')">
