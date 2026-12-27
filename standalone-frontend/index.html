@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Music Flashcards</title>
   <script src="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js"></script>
   <style>
@@ -157,6 +160,19 @@
   </div>
 
   <script>
+    var APP_VERSION = "2026-12-27-v1"; // Bump this string whenever you push updates
+    (function checkVersion() {
+      try {
+        var savedVer = localStorage.getItem("musicFlashcardsVersion");
+        var url = new URL(window.location.href);
+        if (savedVer !== APP_VERSION || url.searchParams.get("v") !== APP_VERSION) {
+          localStorage.setItem("musicFlashcardsVersion", APP_VERSION);
+          url.searchParams.set("v", APP_VERSION);
+          window.location.replace(url.toString());
+        }
+      } catch (e) {}
+    })();
+
     window.onerror = function (msg, src, line) {
       var el = document.getElementById("errorBanner");
       if (el) { el.textContent = "JS Error: " + msg + " (line " + line + ")"; el.style.display = "block"; }
