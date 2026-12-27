@@ -223,13 +223,22 @@
       return octave <= 4 ? accStr + letter.toUpperCase() + ",".repeat(4 - octave) : accStr + letter.toLowerCase() + "'".repeat(octave - 5);
     }
 
-    function buildAbc(keyName, notesAbc, isBass, mode) {
+    function buildAbc(keyName, notesAbc, isBass, mode, cat) {
       var isHarmonic = mode === "harmonic";
+      var isMelodic = mode === "ascending" || mode === "descending";
+      var meter = "M:none";
       var unitLen = isHarmonic ? "L:1/1" : "L:1/2";
-      var music = isHarmonic ? "[" + notesAbc.join("") + "]|" : notesAbc.join("") + "|";
+      if (isMelodic && cat === "triads") {
+        meter = "M:3/4";
+        unitLen = "L:1/4";
+      } else if (isMelodic && cat === "sevenths") {
+        meter = "M:4/4";
+        unitLen = "L:1/4";
+      }
+      var music = isHarmonic ? "[" + notesAbc.join("") + "]|" : notesAbc.join(" ") + "|";
       var rest = isHarmonic ? "z|" : "z" + notesAbc.length + "|";
       var v1 = isBass ? rest : music, v2 = isBass ? music : rest;
-      return "X:1\nM:none\n" + unitLen + "\nK:" + keyName + "\nV:1 clef=treble\n" + v1 + "\nV:2 clef=bass\n" + v2;
+      return "X:1\n" + meter + "\n" + unitLen + "\nK:" + keyName + "\nV:1 clef=treble\n" + v1 + "\nV:2 clef=bass\n" + v2;
     }
 
     function generateDeck(filters, limit) {
@@ -307,7 +316,7 @@
                     var seqTxt = mode === "descending" ? txtNotes.slice().reverse() : txtNotes;
                     out.push({
                       prompt: "Identify this " + label + " (" + mode + ")",
-                      abc: buildAbc(keyName, seqAbc, isBass, mode),
+                      abc: buildAbc(keyName, seqAbc, isBass, mode, cat),
                       staffwidth: Math.round((mode === "harmonic" ? 210 : 140 + 45 * seqAbc.length) * 1.2),
                       answerTitle: title,
                       answerNotes: seqTxt.join(mode === "harmonic" ? " – " : " → "),
