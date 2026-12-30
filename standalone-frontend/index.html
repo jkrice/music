@@ -46,9 +46,10 @@
     #abcDebug { margin:0.75rem auto 0; padding:0.75rem 0.9rem; max-width:560px; background:var(--panel); border:1px solid var(--border); border-radius:10px; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.85rem; line-height:1.45; white-space:pre-wrap; overflow-x:auto; color:var(--text); }
     .answer { margin:1rem auto 0; padding:1.1rem; max-width:560px; background:var(--answer-bg); border:1px solid #bfdbfe; border-radius:12px; line-height:1.55; font-size:1.05rem; }
     .answer strong { font-size:1.25rem; }
-    .controls { display:flex; gap:0.75rem; justify-content:center; margin-top:1.25rem; flex-wrap:wrap; }
-    .controls button { flex:1; min-width:130px; padding:0.9rem 1rem; border:none; border-radius:10px; background:var(--primary); color:#fff; font-weight:700; font-size:1.02rem; cursor:pointer; }
+    .controls { display:flex; gap:0.65rem; justify-content:center; margin-top:1.25rem; flex-wrap:wrap; }
+    .controls button { flex:1; min-width:100px; padding:0.9rem 0.75rem; border:none; border-radius:10px; background:var(--primary); color:#fff; font-weight:700; font-size:0.98rem; cursor:pointer; }
     button.secondary { background:var(--muted); }
+    button.play-btn { background:#0f766e; }
     button.danger { padding:0.55rem 1rem; border:none; border-radius:8px; background:var(--danger); color:#fff; font-weight:600; font-size:0.95rem; cursor:pointer; }
     button:disabled { opacity:0.45; cursor:not-allowed; }
     .hint { margin-top:0.95rem; font-size:0.82rem; color:#94a3b8; }
@@ -181,12 +182,16 @@
     <div id="paper"></div>
     <pre id="abcDebug" class="hidden"></pre>
     <div id="answer" class="answer hidden"></div>
-    <div class="controls"><button type="button" id="revealBtn" class="secondary" onclick="revealAnswer()" disabled>Show Answer</button><button type="button" id="nextBtn" onclick="nextCard()" disabled>Next Card</button></div>
-    <div class="hint">Shortcuts: <strong>Space</strong> to show answer · <strong>Enter</strong> or <strong>→</strong> for next card</div>
+    <div class="controls">
+      <button type="button" id="revealBtn" class="secondary" onclick="revealAnswer()" disabled>Show Answer</button>
+      <button type="button" id="playBtn" class="play-btn" onclick="playCardAudio()" disabled>▶ Play</button>
+      <button type="button" id="nextBtn" onclick="nextCard()" disabled>Next Card</button>
+    </div>
+    <div class="hint">Shortcuts: <strong>Space</strong> to show answer · <strong>P</strong> to play · <strong>Enter</strong> or <strong>→</strong> for next card</div>
   </div>
 
   <script>
-    var APP_VERSION = "2026-12-30-v7"; // Bump this string whenever you push updates
+    var APP_VERSION = "2026-12-30-v8"; // Bump this string whenever you push updates
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -226,7 +231,54 @@
     var ORD = ["Root position","1st inversion","2nd inversion","3rd inversion","4th inversion","5th inversion","6th inversion"];
 
     var cards = [], idx = 0, timer = null, showingAnswer = false, inSession = false;
+    var audioCtx = null;
     function $(id) { return document.getElementById(id); }
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playMidiNote(ctx, midi, startTime, duration, volume) {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.05);
+    }
+
+    function playCardAudio() {
+      if (!inSession || !cards.length) return;
+      var c = cards[idx];
+      if (!c.midiSeq || !c.midiSeq.length) return;
+      var ctx = getAudioCtx();
+      var now = ctx.currentTime + 0.03;
+
+      if (c.mode === "harmonic") {
+        var vol = Math.min(0.28, 0.7 / Math.max(1, c.midiSeq.length));
+        c.midiSeq.forEach(function (m) {
+          playMidiNote(ctx, m, now, 1.4, vol);
+        });
+      } else {
+        var step = 0.42;
+        c.midiSeq.forEach(function (m, i) {
+          playMidiNote(ctx, m, now + i * step, 0.85, 0.25);
+        });
+      }
+    }
 
     function openModal(id) { $(id).classList.remove("hidden"); }
     function closeModal(id) { $(id).classList.add("hidden"); updateSummaries(); }
@@ -437,7 +489,6 @@
         var upper = seqNotes.filter(function (n) { return useHand ? n.h === "RH" : n.midi >= 60; });
         var lower = seqNotes.filter(function (n) { return useHand ? n.h === "LH" : n.midi < 60; });
 
-        // Enforce 3-ledger-line limit on each staff of the grand staff
         var upperClef = "treble";
         if (upper.length) {
           var upMax = Math.max.apply(null, upper.map(function (n) { return n.midi; }));
@@ -451,14 +502,12 @@
           if (lowMax > 67 && lowMin >= 53) lowerClef = "treble";
         }
 
-        // Collapse into a single staff if both hands end up in the same clef (e.g. both treble or both bass)
         if (upperClef === lowerClef) {
           var cSpec = getOttavaSpec(seqNotes, upperClef);
           var cMusic = formatOttava(seqNotes, cSpec.octShift, cSpec.marker, keyAccs, isHarmonic);
           return "X:1\n" + meter + "\n" + unitLen + "\nK:" + keyName + "\nV:1 clef=" + upperClef + "\n" + cMusic + "|]";
         }
 
-        // Only place 8va/15ma above the treble staff (upperClef === "treble") and 8vb/15mb below the bass staff (lowerClef === "bass")
         var upSpec = upperClef === "treble" ? getOttavaSpec(upper, "treble") : { octShift: 0, marker: "" };
         var lowSpec = lowerClef === "bass" ? getOttavaSpec(lower, "bass") : { octShift: 0, marker: "" };
 
@@ -543,6 +592,8 @@
                     out.push({
                       prompt: "Identify this " + label + " (" + mode + ")",
                       abc: buildAbc(keyName, seqNotes, "grand", mode, cat, keyAccs, true),
+                      mode: mode,
+                      midiSeq: seqNotes.map(function (n) { return n.midi; }),
                       staffwidth: Math.round((mode === "harmonic" ? 210 : 140 + 45 * seqNotes.length) * 1.2),
                       answerTitle: vTitle,
                       answerNotes: seqTxt.join(mode === "harmonic" ? " – " : " → "),
@@ -575,7 +626,6 @@
                   var clef = midM < 60 ? "bass" : "treble";
                   if (filters.clef && filters.clef !== clef) continue;
 
-                  // Three-Line Rule: allow up to 3 ledger lines between staves (down to F3 / MIDI 53 in treble, up to G4 / MIDI 67 in bass)
                   var clefMode = (clef === "treble" && minM < 53) || (clef === "bass" && maxM > 67) ? "grand" : clef;
 
                   var txtNotes = [];
@@ -594,6 +644,8 @@
                     out.push({
                       prompt: "Identify this " + label + " (" + mode2 + ")",
                       abc: buildAbc(keyName, seqNotes2, clefMode, mode2, cat, keyAccs, false),
+                      mode: mode2,
+                      midiSeq: seqNotes2.map(function (n) { return n.midi; }),
                       staffwidth: Math.round((mode2 === "harmonic" ? 210 : 140 + 45 * seqNotes2.length) * 1.2),
                       answerTitle: title,
                       answerNotes: seqTxt2.join(mode2 === "harmonic" ? " – " : " → "),
@@ -629,7 +681,7 @@
         $("status").textContent = "No cards matched those filters.";
         $("prompt").textContent = ""; $("paper").innerHTML = "";
         debugEl.textContent = ""; debugEl.classList.add("hidden");
-        $("revealBtn").disabled = true; $("nextBtn").disabled = true;
+        $("revealBtn").disabled = true; $("playBtn").disabled = true; $("nextBtn").disabled = true;
         return;
       }
       var c = cards[idx];
@@ -650,7 +702,7 @@
         debugEl.classList.add("hidden");
       }
       $("answer").innerHTML = "<strong>" + c.answerTitle + "</strong><br>" + c.answerNotes + "<br><small>" + c.answerMeta + "</small>";
-      $("revealBtn").disabled = false; $("nextBtn").disabled = false;
+      $("revealBtn").disabled = false; $("playBtn").disabled = false; $("nextBtn").disabled = false;
       scheduleAuto();
     }
 
@@ -708,6 +760,7 @@
     document.addEventListener("keydown", function (e) {
       if (!inSession || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
       if (e.code === "Space") { e.preventDefault(); revealAnswer(); }
+      else if (e.code === "KeyP") { e.preventDefault(); playCardAudio(); }
       else if (e.code === "Enter" || e.code === "ArrowRight") { e.preventDefault(); nextCard(); }
     });
   </script>
