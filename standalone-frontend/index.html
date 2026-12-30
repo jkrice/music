@@ -186,7 +186,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2026-12-27-v4"; // Bump this string whenever you push updates
+    var APP_VERSION = "2026-12-30-v5"; // Bump this string whenever you push updates
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -277,6 +277,7 @@
       return octave <= 4 ? accStr + letter.toUpperCase() + ",".repeat(4 - octave) : accStr + letter.toLowerCase() + "'".repeat(octave - 5);
     }
 
+    // Octave signs belong exclusively above the treble staff (8va/15ma) or below the bass staff (8vb/15mb)
     function getOttavaSpec(notes, clef) {
       if (!notes.length) return { octShift: 0, marker: "" };
       var minMidi = Math.min.apply(null, notes.map(function (n) { return n.midi; }));
@@ -551,7 +552,8 @@
                   var clef = midM < 60 ? "bass" : "treble";
                   if (filters.clef && filters.clef !== clef) continue;
 
-                  var clefMode = (minM < 57 && maxM > 64) ? "grand" : clef;
+                  // Three-Line Rule: allow up to 3 ledger lines between staves (down to F3 / MIDI 53 in treble, up to G4 / MIDI 67 in bass)
+                  var clefMode = (clef === "treble" && minM < 53) || (clef === "bass" && maxM > 67) ? "grand" : clef;
 
                   var txtNotes = [];
                   for (var n = 0; n < voiced.length; n++) {
