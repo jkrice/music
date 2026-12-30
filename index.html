@@ -186,7 +186,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2026-12-30-v5"; // Bump this string whenever you push updates
+    var APP_VERSION = "2026-12-30-v6"; // Bump this string whenever you push updates
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -436,8 +436,24 @@
       if (clefMode === "grand") {
         var upper = seqNotes.filter(function (n) { return useHand ? n.h === "RH" : n.midi >= 60; });
         var lower = seqNotes.filter(function (n) { return useHand ? n.h === "LH" : n.midi < 60; });
-        var upSpec = getOttavaSpec(upper, "treble");
-        var lowSpec = getOttavaSpec(lower, "bass");
+
+        // Enforce 3-ledger-line limit on each staff of the grand staff
+        var upperClef = "treble";
+        if (upper.length) {
+          var upMax = Math.max.apply(null, upper.map(function (n) { return n.midi; }));
+          var upMin = Math.min.apply(null, upper.map(function (n) { return n.midi; }));
+          if (upMin < 53 && upMax <= 67) upperClef = "bass";
+        }
+        var lowerClef = "bass";
+        if (lower.length) {
+          var lowMax = Math.max.apply(null, lower.map(function (n) { return n.midi; }));
+          var lowMin = Math.min.apply(null, lower.map(function (n) { return n.midi; }));
+          if (lowMax > 67 && lowMin >= 53) lowerClef = "treble";
+        }
+
+        // Only place 8va/15ma above the treble staff (upperClef === "treble") and 8vb/15mb below the bass staff (lowerClef === "bass")
+        var upSpec = upperClef === "treble" ? getOttavaSpec(upper, "treble") : { octShift: 0, marker: "" };
+        var lowSpec = lowerClef === "bass" ? getOttavaSpec(lower, "bass") : { octShift: 0, marker: "" };
 
         var v1Music, v2Music;
         if (isHarmonic) {
@@ -447,7 +463,7 @@
           v1Music = formatGrandMelodicVoice(seqNotes, true, upSpec.octShift, upSpec.marker, keyAccs, useHand);
           v2Music = formatGrandMelodicVoice(seqNotes, false, lowSpec.octShift, lowSpec.marker, keyAccs, useHand);
         }
-        return "X:1\n" + meter + "\n" + unitLen + "\n%%score {1 | 2}\nK:" + keyName + "\nV:1 clef=treble\n" + v1Music + "|]\nV:2 clef=bass\n" + v2Music + "|]";
+        return "X:1\n" + meter + "\n" + unitLen + "\n%%score {1 | 2}\nK:" + keyName + "\nV:1 clef=" + upperClef + "\n" + v1Music + "|]\nV:2 clef=" + lowerClef + "\n" + v2Music + "|]";
       }
 
       var spec = getOttavaSpec(seqNotes, clefMode);
