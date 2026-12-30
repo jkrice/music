@@ -180,7 +180,7 @@
     <div class="card-top"><div id="status" class="status"></div><button type="button" id="endBtn" class="danger" onclick="endSession()">End</button></div>
     <div id="prompt" class="prompt"></div>
     <div id="paper"></div>
-    <div id="audioPaper" class="hidden"></div>
+    <div id="audioPaper" style="position:absolute; left:-9999px; top:-9999px; visibility:hidden;"></div>
     <pre id="abcDebug" class="hidden"></pre>
     <div id="answer" class="answer hidden"></div>
     <div class="controls">
@@ -192,7 +192,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2026-12-30-v9"; // Bump this string whenever you push updates
+    var APP_VERSION = "2026-12-30-v10"; // Bump this string whenever you push updates
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -240,9 +240,6 @@
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
       return audioCtx;
     }
 
@@ -272,6 +269,7 @@
     function playWebAudioFallback(c) {
       if (!c.midiSeq || !c.midiSeq.length) return;
       var ctx = getAudioCtx();
+      if (ctx.state === "suspended") ctx.resume();
       var now = ctx.currentTime + 0.03;
 
       if (c.mode === "harmonic") {
@@ -294,40 +292,53 @@
       stopActiveSynth();
 
       if (typeof ABCJS !== "undefined" && ABCJS.synth && typeof ABCJS.synth.CreateSynth === "function" && c.audioAbc) {
-        try {
-          var ctx = getAudioCtx();
-          var audioPaper = $("audioPaper");
-          audioPaper.innerHTML = "";
-          var visualObjs = ABCJS.renderAbc(audioPaper, c.audioAbc, {});
-          if (visualObjs && visualObjs.length) {
-            var synth = new ABCJS.synth.CreateSynth();
-            activeSynth = synth;
-            playBtn.textContent = "Loading…";
-            playBtn.disabled = true;
-            synth.init({
-              audioContext: ctx,
-              visualObj: visualObjs[0],
-              millisecondsPerMeasure: c.mode === "harmonic" ? 1600 : 1800
-            }).then(function () {
-              return synth.prime();
-            }).then(function () {
-              if (activeSynth === synth) {
-                synth.start();
-              }
-              playBtn.textContent = "▶ Play";
-              playBtn.disabled = false;
-            }).catch(function () {
-              if (activeSynth === synth) activeSynth = null;
-              playBtn.textContent = "▶ Play";
-              playBtn.disabled = false;
-              playWebAudioFallback(c);
-            });
-            return;
+        var ctx = getAudioCtx();
+        var runSynth = function () {
+          try {
+            var audioPaper = $("audioPaper");
+            audioPaper.innerHTML = "";
+            var visualObjs = ABCJS.renderAbc(audioPaper, c.audioAbc, {});
+            if (visualObjs && visualObjs.length) {
+              var synth = new ABCJS.synth.CreateSynth();
+              activeSynth = synth;
+              playBtn.textContent = "Loading…";
+              playBtn.disabled = true;
+              synth.init({
+                audioContext: ctx,
+                visualObj: visualObjs[0],
+                millisecondsPerMeasure: c.mode === "harmonic" ? 1600 : 1800,
+                options: {
+                  soundFontUrl: "https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/"
+                }
+              }).then(function () {
+                return synth.prime();
+              }).then(function () {
+                if (activeSynth === synth) {
+                  synth.start();
+                }
+                playBtn.textContent = "▶ Play";
+                playBtn.disabled = false;
+              }).catch(function () {
+                if (activeSynth === synth) activeSynth = null;
+                playBtn.textContent = "▶ Play";
+                playBtn.disabled = false;
+                playWebAudioFallback(c);
+              });
+              return;
+            }
+          } catch (e) {
+            playBtn.textContent = "▶ Play";
+            playBtn.disabled = false;
           }
-        } catch (e) {
-          playBtn.textContent = "▶ Play";
-          playBtn.disabled = false;
+          playWebAudioFallback(c);
+        };
+
+        if (ctx.state === "suspended") {
+          ctx.resume().then(runSynth).catch(runSynth);
+        } else {
+          runSynth();
         }
+        return;
       }
 
       playWebAudioFallback(c);
