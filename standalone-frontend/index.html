@@ -186,7 +186,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2026-12-30-v6"; // Bump this string whenever you push updates
+    var APP_VERSION = "2026-12-30-v7"; // Bump this string whenever you push updates
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -449,6 +449,13 @@
           var lowMax = Math.max.apply(null, lower.map(function (n) { return n.midi; }));
           var lowMin = Math.min.apply(null, lower.map(function (n) { return n.midi; }));
           if (lowMax > 67 && lowMin >= 53) lowerClef = "treble";
+        }
+
+        // Collapse into a single staff if both hands end up in the same clef (e.g. both treble or both bass)
+        if (upperClef === lowerClef) {
+          var cSpec = getOttavaSpec(seqNotes, upperClef);
+          var cMusic = formatOttava(seqNotes, cSpec.octShift, cSpec.marker, keyAccs, isHarmonic);
+          return "X:1\n" + meter + "\n" + unitLen + "\nK:" + keyName + "\nV:1 clef=" + upperClef + "\n" + cMusic + "|]";
         }
 
         // Only place 8va/15ma above the treble staff (upperClef === "treble") and 8vb/15mb below the bass staff (lowerClef === "bass")
