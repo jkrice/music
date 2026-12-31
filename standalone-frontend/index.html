@@ -9,15 +9,25 @@
   <title>Music Flashcards</title>
   <script src="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js"></script>
   <style>
-    :root { --bg:#f8fafc; --surface:#fff; --panel:#f1f5f9; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --primary:#2563eb; --danger:#dc2626; --answer-bg:#eff6ff; }
+    :root { --bg:#f8fafc; --surface:#fff; --panel:#f1f5f9; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --primary:#2563eb; --primary-soft:#dbeafe; --danger:#dc2626; --answer-bg:#eff6ff; }
     * { box-sizing:border-box; }
     body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); max-width:720px; margin:0 auto; padding:1rem 0.9rem 3rem; font-size:16px; }
     h1 { font-size:1.55rem; margin:0 0 1rem; }
-    .menu-list { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.75rem; }
-    .menu-btn { width:100%; min-width:0; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:0.25rem; padding:1rem 0.65rem; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; font-size:1rem; font-weight:600; text-align:center; cursor:pointer; }
+    .top-topics { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.75rem; margin-bottom:0.9rem; }
+    .topic-card { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.35rem; padding:1.35rem 0.9rem; background:var(--surface); color:var(--text); border:2px solid var(--border); border-radius:14px; font-size:1.15rem; font-weight:700; cursor:pointer; transition:border-color 0.15s, background 0.15s; text-align:center; }
+    .topic-card:hover { background:var(--panel); }
+    .topic-card.active { border-color:var(--primary); background:var(--primary-soft); color:#1e3a8a; }
+    .topic-meta { font-size:0.8rem; font-weight:500; color:var(--muted); line-height:1.3; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:normal; }
+    .topic-card.active .topic-meta { color:#1d4ed8; }
+    .start-btn { width:100%; padding:1.1rem; font-size:1.15rem; font-weight:700; border:none; border-radius:12px; background:var(--primary); color:#fff; cursor:pointer; margin-bottom:1.1rem; }
+    .start-btn:hover { background:#1d4ed8; }
+    .topic-options-panel { background:var(--surface); border:1px solid #e2e8f0; border-radius:14px; padding:1rem; }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; }
+    .panel-title { font-size:1rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; margin:0; }
+    .menu-list { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.65rem; }
+    .menu-btn { width:100%; min-width:0; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:0.25rem; padding:0.9rem 0.65rem; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:10px; font-size:0.96rem; font-weight:600; text-align:center; cursor:pointer; }
     .menu-btn:active { background:var(--panel); }
-    .menu-val { font-size:0.82rem; font-weight:500; color:var(--primary); text-align:center; max-width:100%; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:normal; }
-    .start-btn { grid-column:1 / -1; width:100%; padding:1.05rem; margin-top:0.25rem; font-size:1.1rem; font-weight:700; border:none; border-radius:12px; background:var(--primary); color:#fff; cursor:pointer; }
+    .menu-val { font-size:0.8rem; font-weight:500; color:var(--primary); text-align:center; max-width:100%; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:normal; }
     .modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,0.48); display:flex; align-items:flex-start; justify-content:center; padding:0; z-index:100; }
     @media (min-width:640px) { .modal-backdrop { padding:1.25rem 1rem 1rem; } }
     .modal { background:var(--surface); width:100%; max-width:540px; max-height:85vh; overflow-y:auto; border-radius:0 0 18px 18px; padding:1.2rem 1.1rem 1.4rem; }
@@ -27,16 +37,17 @@
     .modal-actions { display:flex; gap:0.9rem; margin-bottom:0.75rem; }
     .link-btn { background:none; border:none; color:var(--primary); font-size:0.92rem; font-weight:600; padding:0.25rem 0; cursor:pointer; }
     .done-btn { padding:0.55rem 1.1rem; border:none; border-radius:8px; background:var(--primary); color:#fff; font-size:0.95rem; font-weight:600; cursor:pointer; }
-    .chips { display:flex; flex-wrap:wrap; gap:0.55rem; }
-    .chip { display:inline-flex; align-items:center; gap:0.45rem; padding:0.65rem 0.9rem; border:1px solid var(--border); border-radius:999px; background:var(--surface); font-size:0.98rem; color:var(--text); cursor:pointer; user-select:none; }
-    .chip input { margin:0; width:1.1rem; height:1.1rem; accent-color:var(--primary); }
-    .chip:has(input:checked) { background:#dbeafe; border-color:var(--primary); color:#1e3a8a; font-weight:600; }
-    select, input[type="number"] { width:100%; padding:0.75rem 0.7rem; border:1px solid var(--border); border-radius:10px; background:var(--surface); font-size:1.05rem; color:var(--text); }
+    .chips { display:flex; flex-wrap:wrap; gap:0.5rem; }
+    .chip { display:inline-flex; align-items:center; gap:0.4rem; padding:0.55rem 0.85rem; border:1px solid var(--border); border-radius:999px; background:var(--surface); font-size:0.92rem; color:var(--text); cursor:pointer; user-select:none; }
+    .chip input { margin:0; width:1.05rem; height:1.05rem; accent-color:var(--primary); }
+    .chip:has(input:checked) { background:var(--primary-soft); border-color:var(--primary); color:#1e3a8a; font-weight:600; }
+    select, input[type="number"] { width:100%; padding:0.75rem 0.7rem; border:1px solid var(--border); border-radius:10px; background:var(--surface); font-size:1.02rem; color:var(--text); }
     .field { margin-bottom:0.95rem; }
-    .field label { display:block; font-size:0.85rem; font-weight:700; color:var(--muted); margin-bottom:0.35rem; text-transform:uppercase; }
-    .toggle-row { display:flex; align-items:center; gap:0.65rem; padding:0.65rem 0; font-size:1.05rem; font-weight:500; cursor:pointer; }
-    .toggle-row input { width:1.25rem; height:1.25rem; accent-color:var(--primary); }
-    .note { font-size:0.88rem; color:var(--muted); margin:0 0 0.75rem; }
+    .field label { display:block; font-size:0.82rem; font-weight:700; color:var(--muted); margin-bottom:0.35rem; text-transform:uppercase; }
+    .subhead { font-size:0.82rem; font-weight:700; color:var(--muted); text-transform:uppercase; margin:0.9rem 0 0.45rem; }
+    .toggle-row { display:flex; align-items:center; gap:0.65rem; padding:0.65rem 0; font-size:1.02rem; font-weight:500; cursor:pointer; }
+    .toggle-row input { width:1.2rem; height:1.2rem; accent-color:var(--primary); }
+    .note { font-size:0.86rem; color:var(--muted); margin:0 0 0.75rem; line-height:1.4; }
     .card { background:var(--surface); border:1px solid #e2e8f0; border-radius:16px; padding:1.25rem 0.9rem 1.5rem; text-align:center; }
     .card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; }
     .status { font-size:0.95rem; font-weight:600; color:var(--muted); }
@@ -62,26 +73,128 @@
   <div id="errorBanner"></div>
 
   <div id="optionsScreen">
-    <div class="menu-list">
-      <button type="button" class="menu-btn" onclick="openModal('modalCategory')"><span>Type</span><span class="menu-val" id="sumCategory">All types</span></button>
-      <button type="button" class="menu-btn" onclick="openModal('modalKey')"><span>Key</span><span class="menu-val" id="sumKey">All keys</span></button>
-      <button type="button" class="menu-btn" onclick="openModal('modalClef')"><span>Clef</span><span class="menu-val" id="sumClef">Both clefs</span></button>
-      <button type="button" class="menu-btn" onclick="openModal('modalMode')"><span>Presentation</span><span class="menu-val" id="sumMode">Harmonic</span></button>
-      <button type="button" class="menu-btn" onclick="openModal('modalOctave')"><span>Piano Octave</span><span class="menu-val" id="sumOctave">All (A0–C8)</span></button>
-      <button type="button" class="menu-btn" onclick="openModal('modalColor')"><span>Color / Quality</span><span class="menu-val" id="sumColor">Diatonic only</span></button>
-      <button type="button" class="menu-btn" onclick="openModal('modalInversions')"><span>Chord Inversions</span><span class="menu-val" id="sumInversions">Root only</span></button>
-      <button type="button" class="menu-btn" onclick="openModal('modalVoicing')"><span>Voicing</span><span class="menu-val" id="sumVoicing">Close position</span></button>
-      <button type="button" class="menu-btn" onclick="openModal('modalSession')" style="grid-column:1 / -1;"><span>Auto-Advance &amp; Cards</span><span class="menu-val" id="sumSession">Off · 40 cards</span></button>
-      <button type="button" id="loadBtn" class="start-btn" onclick="startSession()">Start Session</button>
+    <div class="top-topics">
+      <button type="button" id="topicBtnIntervals" class="topic-card" onclick="selectTopic('intervals')">
+        <span>Intervals</span>
+        <span class="topic-meta" id="metaIntervals"></span>
+      </button>
+      <button type="button" id="topicBtnChords" class="topic-card" onclick="selectTopic('chords')">
+        <span>Chords</span>
+        <span class="topic-meta" id="metaChords"></span>
+      </button>
+    </div>
+
+    <button type="button" id="loadBtn" class="start-btn" onclick="startSession()">Start Intervals</button>
+
+    <div id="panelIntervals" class="topic-options-panel">
+      <div class="panel-head"><h2 class="panel-title">Interval Options</h2></div>
+      <div class="menu-list">
+        <button type="button" class="menu-btn" onclick="openModal('modalKeys')"><span>Keys</span><span class="menu-val" id="sumIntKeys"></span></button>
+        <button type="button" class="menu-btn" onclick="openModal('modalOctaves')"><span>Piano Octave</span><span class="menu-val" id="sumIntOctaves"></span></button>
+        <button type="button" class="menu-btn" onclick="openModal('modalColors')"><span>Color / Quality</span><span class="menu-val" id="sumIntColors"></span></button>
+        <button type="button" class="menu-btn" onclick="openModal('modalPlayback')"><span>Playback &amp; Timing</span><span class="menu-val" id="sumIntPlayback"></span></button>
+      </div>
+    </div>
+
+    <div id="panelChords" class="topic-options-panel hidden">
+      <div class="panel-head"><h2 class="panel-title">Chord Options</h2></div>
+      <div class="menu-list">
+        <button type="button" class="menu-btn" onclick="openModal('modalKeys')"><span>Keys</span><span class="menu-val" id="sumChordKeys"></span></button>
+        <button type="button" class="menu-btn" onclick="openModal('modalOctaves')"><span>Piano Octave</span><span class="menu-val" id="sumChordOctaves"></span></button>
+        <button type="button" class="menu-btn" onclick="openModal('modalChordVoicing')"><span>Voicing</span><span class="menu-val" id="sumChordVoicing"></span></button>
+        <button type="button" class="menu-btn" onclick="openModal('modalPlayback')"><span>Playback &amp; Timing</span><span class="menu-val" id="sumChordPlayback"></span></button>
+      </div>
     </div>
   </div>
 
-  <div id="modalCategory" class="modal-backdrop hidden" onclick="backdropClose(event,'modalCategory')">
-    <div class="modal"><div class="modal-head"><h2 class="modal-title">Type</h2><button type="button" class="done-btn" onclick="closeModal('modalCategory')">Done</button></div>
+  <!-- Shared Modals (read/write the active topic's sticky state) -->
+  <div id="modalKeys" class="modal-backdrop hidden" onclick="backdropClose(event,'modalKeys')">
+    <div class="modal"><div class="modal-head"><h2 class="modal-title">Keys (Multi-Select)</h2><button type="button" class="done-btn" onclick="closeModal('modalKeys')">Done</button></div>
+      <p class="note">None selected = all keys. Major and minor keys use common-practice key signatures.</p>
+      <div class="modal-actions">
+        <button type="button" class="link-btn" onclick="setKeyChips('all')">Select all</button>
+        <button type="button" class="link-btn" onclick="setKeyChips('major')">All major</button>
+        <button type="button" class="link-btn" onclick="setKeyChips('minor')">All minor</button>
+        <button type="button" class="link-btn" onclick="setKeyChips('none')">Clear</button>
+      </div>
+      <div class="subhead">Major Keys</div>
+      <div id="keyChipsMajor" class="chips">
+        <label class="chip"><input type="checkbox" value="C" onchange="syncModalToTopic()" /> C</label>
+        <label class="chip"><input type="checkbox" value="G" onchange="syncModalToTopic()" /> G</label>
+        <label class="chip"><input type="checkbox" value="D" onchange="syncModalToTopic()" /> D</label>
+        <label class="chip"><input type="checkbox" value="A" onchange="syncModalToTopic()" /> A</label>
+        <label class="chip"><input type="checkbox" value="E" onchange="syncModalToTopic()" /> E</label>
+        <label class="chip"><input type="checkbox" value="B" onchange="syncModalToTopic()" /> B</label>
+        <label class="chip"><input type="checkbox" value="F" onchange="syncModalToTopic()" /> F</label>
+        <label class="chip"><input type="checkbox" value="Bb" onchange="syncModalToTopic()" /> Bb</label>
+        <label class="chip"><input type="checkbox" value="Eb" onchange="syncModalToTopic()" /> Eb</label>
+        <label class="chip"><input type="checkbox" value="Ab" onchange="syncModalToTopic()" /> Ab</label>
+        <label class="chip"><input type="checkbox" value="Db" onchange="syncModalToTopic()" /> Db</label>
+        <label class="chip"><input type="checkbox" value="Gb" onchange="syncModalToTopic()" /> Gb</label>
+      </div>
+      <div class="subhead">Minor Keys</div>
+      <div id="keyChipsMinor" class="chips">
+        <label class="chip"><input type="checkbox" value="Am" onchange="syncModalToTopic()" /> Am</label>
+        <label class="chip"><input type="checkbox" value="Em" onchange="syncModalToTopic()" /> Em</label>
+        <label class="chip"><input type="checkbox" value="Bm" onchange="syncModalToTopic()" /> Bm</label>
+        <label class="chip"><input type="checkbox" value="F#m" onchange="syncModalToTopic()" /> F#m</label>
+        <label class="chip"><input type="checkbox" value="C#m" onchange="syncModalToTopic()" /> C#m</label>
+        <label class="chip"><input type="checkbox" value="G#m" onchange="syncModalToTopic()" /> G#m</label>
+        <label class="chip"><input type="checkbox" value="Dm" onchange="syncModalToTopic()" /> Dm</label>
+        <label class="chip"><input type="checkbox" value="Gm" onchange="syncModalToTopic()" /> Gm</label>
+        <label class="chip"><input type="checkbox" value="Cm" onchange="syncModalToTopic()" /> Cm</label>
+        <label class="chip"><input type="checkbox" value="Fm" onchange="syncModalToTopic()" /> Fm</label>
+        <label class="chip"><input type="checkbox" value="Bbm" onchange="syncModalToTopic()" /> Bbm</label>
+        <label class="chip"><input type="checkbox" value="Ebm" onchange="syncModalToTopic()" /> Ebm</label>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalOctaves" class="modal-backdrop hidden" onclick="backdropClose(event,'modalOctaves')">
+    <div class="modal"><div class="modal-head"><h2 class="modal-title">Piano Octave (88 Keys)</h2><button type="button" class="done-btn" onclick="closeModal('modalOctaves')">Done</button></div>
+      <p class="note">Defaults to the common sight-reading range (Octaves 3, 4, 5). None selected = all 88 keys (A0–C8).</p>
+      <div class="modal-actions">
+        <button type="button" class="link-btn" onclick="setOctaveChips([3,4,5])">Common (3–5)</button>
+        <button type="button" class="link-btn" onclick="setOctaveChips([0,1,2,3,4,5,6,7,8])">Select all</button>
+        <button type="button" class="link-btn" onclick="setOctaveChips([])">Clear</button>
+      </div>
+      <div id="octaveChips" class="chips">
+        <label class="chip"><input type="checkbox" value="0" onchange="syncModalToTopic()" /> Octave 0</label>
+        <label class="chip"><input type="checkbox" value="1" onchange="syncModalToTopic()" /> Octave 1</label>
+        <label class="chip"><input type="checkbox" value="2" onchange="syncModalToTopic()" /> Octave 2</label>
+        <label class="chip"><input type="checkbox" value="3" onchange="syncModalToTopic()" /> Octave 3</label>
+        <label class="chip"><input type="checkbox" value="4" onchange="syncModalToTopic()" /> Octave 4</label>
+        <label class="chip"><input type="checkbox" value="5" onchange="syncModalToTopic()" /> Octave 5</label>
+        <label class="chip"><input type="checkbox" value="6" onchange="syncModalToTopic()" /> Octave 6</label>
+        <label class="chip"><input type="checkbox" value="7" onchange="syncModalToTopic()" /> Octave 7</label>
+        <label class="chip"><input type="checkbox" value="8" onchange="syncModalToTopic()" /> Octave 8</label>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalColors" class="modal-backdrop hidden" onclick="backdropClose(event,'modalColors')">
+    <div class="modal"><div class="modal-head"><h2 class="modal-title">Color / Quality</h2><button type="button" class="done-btn" onclick="closeModal('modalColors')">Done</button></div>
+      <p class="note">None selected = diatonic only (recommended common practice).</p>
+      <div class="modal-actions">
+        <button type="button" class="link-btn" onclick="setColorChips(['augmented','diminished','major','minor','perfect'])">Select all</button>
+        <button type="button" class="link-btn" onclick="setColorChips([])">Clear (Diatonic)</button>
+      </div>
+      <div id="colorChips" class="chips">
+        <label class="chip"><input type="checkbox" value="perfect" onchange="syncModalToTopic()" /> perfect</label>
+        <label class="chip"><input type="checkbox" value="major" onchange="syncModalToTopic()" /> major</label>
+        <label class="chip"><input type="checkbox" value="minor" onchange="syncModalToTopic()" /> minor</label>
+        <label class="chip"><input type="checkbox" value="augmented" onchange="syncModalToTopic()" /> augmented</label>
+        <label class="chip"><input type="checkbox" value="diminished" onchange="syncModalToTopic()" /> diminished</label>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalChordVoicing" class="modal-backdrop hidden" onclick="backdropClose(event,'modalChordVoicing')">
+    <div class="modal"><div class="modal-head"><h2 class="modal-title">Chord Voicing &amp; Type</h2><button type="button" class="done-btn" onclick="closeModal('modalChordVoicing')">Done</button></div>
       <div class="field">
-        <select id="category" onchange="savePrefs()">
-          <option value="">All types</option>
-          <option value="intervals">Intervals</option>
+        <label for="chordType">Chord Type</label>
+        <select id="chordType" onchange="syncModalToTopic()">
+          <option value="all_chords">All chord types</option>
           <option value="triads">Triads</option>
           <option value="sevenths">7th Chords</option>
           <option value="sevenths_common">7th Chords (common voicing)</option>
@@ -89,90 +202,36 @@
           <option value="extensions_common">7th Chord Extensions (common voicings)</option>
         </select>
       </div>
-    </div>
-  </div>
-
-  <div id="modalKey" class="modal-backdrop hidden" onclick="backdropClose(event,'modalKey')">
-    <div class="modal"><div class="modal-head"><h2 class="modal-title">Key</h2><button type="button" class="done-btn" onclick="closeModal('modalKey')">Done</button></div>
-      <div class="field"><select id="key" onchange="savePrefs()">
-        <option value="">All keys</option>
-        <option value="C">C major</option><option value="G">G major</option><option value="D">D major</option><option value="A">A major</option><option value="E">E major</option><option value="B">B major</option><option value="F">F major</option><option value="Bb">Bb major</option><option value="Eb">Eb major</option><option value="Ab">Ab major</option><option value="Db">Db major</option><option value="Gb">Gb major</option>
-        <option value="Am">A minor</option><option value="Em">E minor</option><option value="Bm">B minor</option><option value="F#m">F# minor</option><option value="C#m">C# minor</option><option value="G#m">G# minor</option><option value="Dm">D minor</option><option value="Gm">G minor</option><option value="Cm">C minor</option><option value="Fm">F minor</option><option value="Bbm">Bb minor</option><option value="Ebm">Eb minor</option>
-      </select></div>
-    </div>
-  </div>
-
-  <div id="modalClef" class="modal-backdrop hidden" onclick="backdropClose(event,'modalClef')">
-    <div class="modal"><div class="modal-head"><h2 class="modal-title">Clef</h2><button type="button" class="done-btn" onclick="closeModal('modalClef')">Done</button></div>
-      <div class="field"><select id="clef" onchange="savePrefs()"><option value="">Both clefs</option><option value="treble">Treble</option><option value="bass">Bass</option></select></div>
-    </div>
-  </div>
-
-  <div id="modalMode" class="modal-backdrop hidden" onclick="backdropClose(event,'modalMode')">
-    <div class="modal"><div class="modal-head"><h2 class="modal-title">Presentation</h2><button type="button" class="done-btn" onclick="closeModal('modalMode')">Done</button></div>
-      <div class="field"><select id="mode" onchange="savePrefs()"><option value="harmonic">Harmonic</option><option value="ascending">Melodic ascending</option><option value="descending">Melodic descending</option><option value="">All modes</option></select></div>
-    </div>
-  </div>
-
-  <div id="modalOctave" class="modal-backdrop hidden" onclick="backdropClose(event,'modalOctave')">
-    <div class="modal"><div class="modal-head"><h2 class="modal-title">Piano Octave (88 Keys)</h2><button type="button" class="done-btn" onclick="closeModal('modalOctave')">Done</button></div>
-      <p class="note">None selected = all 88 keys (A0–C8). Octave 0 = A0–B0; Octave 8 = C8.</p>
-      <div class="modal-actions"><button type="button" class="link-btn" onclick="selectAllOctaves()">Select all</button><button type="button" class="link-btn" onclick="clearOctaves()">Clear</button></div>
-      <div id="octaveChips" class="chips">
-        <label class="chip"><input type="checkbox" value="0" onchange="savePrefs()" /> Octave 0</label>
-        <label class="chip"><input type="checkbox" value="1" onchange="savePrefs()" /> Octave 1</label>
-        <label class="chip"><input type="checkbox" value="2" onchange="savePrefs()" /> Octave 2</label>
-        <label class="chip"><input type="checkbox" value="3" onchange="savePrefs()" /> Octave 3</label>
-        <label class="chip"><input type="checkbox" value="4" onchange="savePrefs()" /> Octave 4</label>
-        <label class="chip"><input type="checkbox" value="5" onchange="savePrefs()" /> Octave 5</label>
-        <label class="chip"><input type="checkbox" value="6" onchange="savePrefs()" /> Octave 6</label>
-        <label class="chip"><input type="checkbox" value="7" onchange="savePrefs()" /> Octave 7</label>
-        <label class="chip"><input type="checkbox" value="8" onchange="savePrefs()" /> Octave 8</label>
-      </div>
-    </div>
-  </div>
-
-  <div id="modalColor" class="modal-backdrop hidden" onclick="backdropClose(event,'modalColor')">
-    <div class="modal"><div class="modal-head"><h2 class="modal-title">Color / Quality</h2><button type="button" class="done-btn" onclick="closeModal('modalColor')">Done</button></div>
-      <p class="note">None selected = diatonic only.</p>
-      <div class="modal-actions"><button type="button" class="link-btn" onclick="selectAllColors()">Select all</button><button type="button" class="link-btn" onclick="clearColors()">Clear</button></div>
-      <div id="colorChips" class="chips">
-        <label class="chip"><input type="checkbox" value="augmented" onchange="savePrefs()" /> augmented</label><label class="chip"><input type="checkbox" value="augmented_major" onchange="savePrefs()" /> augmented major</label>
-        <label class="chip"><input type="checkbox" value="diminished" onchange="savePrefs()" /> diminished</label><label class="chip"><input type="checkbox" value="dominant" onchange="savePrefs()" /> dominant</label>
-        <label class="chip"><input type="checkbox" value="half_diminished" onchange="savePrefs()" /> half diminished</label><label class="chip"><input type="checkbox" value="major" onchange="savePrefs()" /> major</label>
-        <label class="chip"><input type="checkbox" value="minor" onchange="savePrefs()" /> minor</label><label class="chip"><input type="checkbox" value="perfect" onchange="savePrefs()" /> perfect</label>
-      </div>
-    </div>
-  </div>
-
-  <div id="modalInversions" class="modal-backdrop hidden" onclick="backdropClose(event,'modalInversions')">
-    <div class="modal"><div class="modal-head"><h2 class="modal-title">Chord Inversions</h2><button type="button" class="done-btn" onclick="closeModal('modalInversions')">Done</button></div>
-      <label class="toggle-row"><input type="checkbox" id="inversionsToggle" onchange="savePrefs()" /><span>Include inversions for close-position chords</span></label>
-      <p class="note">Applies to Triads and Close-position 7th/Extended chords. Two-handed voicings (Shell, Drop 2, Open) use root-position piano layouts.</p>
-    </div>
-  </div>
-
-  <div id="modalVoicing" class="modal-backdrop hidden" onclick="backdropClose(event,'modalVoicing')">
-    <div class="modal"><div class="modal-head"><h2 class="modal-title">Voicing (7ths &amp; Extensions)</h2><button type="button" class="done-btn" onclick="closeModal('modalVoicing')">Done</button></div>
       <div class="field">
-        <select id="voicing" onchange="savePrefs()">
+        <label for="chordVoicing">Voicing (7ths &amp; Extensions)</label>
+        <select id="chordVoicing" onchange="syncModalToTopic()">
           <option value="close">Close position</option>
           <option value="shell">Shell (LH + RH)</option>
           <option value="drop2">Drop 2 (LH + RH)</option>
           <option value="open">Open extensions (LH + RH)</option>
         </select>
       </div>
+      <label class="toggle-row"><input type="checkbox" id="inversionsToggle" onchange="syncModalToTopic()" /><span>Include inversions for close-position chords</span></label>
       <p class="note">Two-handed voicings place the root/bass on the bass staff and guide tones/extensions on the treble staff, omitting the 5th (and 11th on 13ths; 3rd on maj11/dom11) when needed.</p>
     </div>
   </div>
 
-  <div id="modalSession" class="modal-backdrop hidden" onclick="backdropClose(event,'modalSession')">
-    <div class="modal"><div class="modal-head"><h2 class="modal-title">Auto-Advance &amp; Cards</h2><button type="button" class="done-btn" onclick="closeModal('modalSession')">Done</button></div>
-      <label class="toggle-row"><input type="checkbox" id="autoToggle" onchange="savePrefs()" /><span>Auto-Advance</span></label>
-      <div class="field"><label for="frontSec">Front display (sec)</label><input id="frontSec" type="number" min="1" max="60" value="4" onchange="savePrefs()" /></div>
-      <div class="field"><label for="backSec">Back display (sec)</label><input id="backSec" type="number" min="1" max="60" value="3" onchange="savePrefs()" /></div>
-      <div class="field"><label for="limit">Number of cards</label><input id="limit" type="number" min="5" max="200" value="40" onchange="savePrefs()" /></div>
-      <label class="toggle-row"><input type="checkbox" id="debugToggle" onchange="savePrefs()" /><span>Debug (show ABC notation)</span></label>
+  <div id="modalPlayback" class="modal-backdrop hidden" onclick="backdropClose(event,'modalPlayback')">
+    <div class="modal"><div class="modal-head"><h2 class="modal-title">Playback &amp; Timing</h2><button type="button" class="done-btn" onclick="closeModal('modalPlayback')">Done</button></div>
+      <div class="field">
+        <label for="mode">Presentation</label>
+        <select id="mode" onchange="syncModalToTopic()">
+          <option value="harmonic">Harmonic</option>
+          <option value="ascending">Melodic ascending</option>
+          <option value="descending">Melodic descending</option>
+          <option value="">All modes</option>
+        </select>
+      </div>
+      <label class="toggle-row"><input type="checkbox" id="autoToggle" onchange="syncModalToTopic()" /><span>Auto-Advance</span></label>
+      <div class="field"><label for="frontSec">Front display (sec)</label><input id="frontSec" type="number" min="1" max="60" value="4" onchange="syncModalToTopic()" /></div>
+      <div class="field"><label for="backSec">Back display (sec)</label><input id="backSec" type="number" min="1" max="60" value="3" onchange="syncModalToTopic()" /></div>
+      <div class="field"><label for="limit">Number of cards</label><input id="limit" type="number" min="5" max="200" value="40" onchange="syncModalToTopic()" /></div>
+      <label class="toggle-row"><input type="checkbox" id="debugToggle" onchange="syncModalToTopic()" /><span>Debug (show ABC notation)</span></label>
     </div>
   </div>
 
@@ -192,7 +251,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2026-12-30-v10"; // Bump this string whenever you push updates
+    var APP_VERSION = "2026-12-31-v11";
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -211,12 +270,45 @@
       return false;
     };
 
+    var STORAGE_KEY = "musicFlashcardsTopicPrefs_v11";
+    var DEFAULT_STATE = {
+      activeTopic: "intervals",
+      intervals: {
+        keys: [],
+        octaves: [3, 4, 5],
+        colors: [],
+        mode: "harmonic",
+        autoToggle: false,
+        frontSec: 4,
+        backSec: 3,
+        limit: 40,
+        debugToggle: false
+      },
+      chords: {
+        keys: [],
+        octaves: [3, 4, 5],
+        chordType: "all_chords",
+        voicing: "close",
+        inversionsToggle: false,
+        mode: "harmonic",
+        autoToggle: false,
+        frontSec: 4,
+        backSec: 3,
+        limit: 40,
+        debugToggle: false
+      }
+    };
+
+    var state = loadState();
+
     var KEYS = {
       C:{}, G:{F:1}, D:{F:1,C:1}, A:{F:1,C:1,G:1}, E:{F:1,C:1,G:1,D:1}, B:{F:1,C:1,G:1,D:1,A:1},
       F:{B:-1}, Bb:{B:-1,E:-1}, Eb:{B:-1,E:-1,A:-1}, Ab:{B:-1,E:-1,A:-1,D:-1}, Db:{B:-1,E:-1,A:-1,D:-1,G:-1}, Gb:{B:-1,E:-1,A:-1,D:-1,G:-1,C:-1},
       Am:{}, Em:{F:1}, Bm:{F:1,C:1}, "F#m":{F:1,C:1,G:1}, "C#m":{F:1,C:1,G:1,D:1}, "G#m":{F:1,C:1,G:1,D:1,A:1},
       Dm:{B:-1}, Gm:{B:-1,E:-1}, Cm:{B:-1,E:-1,A:-1}, Fm:{B:-1,E:-1,A:-1,D:-1}, Bbm:{B:-1,E:-1,A:-1,D:-1,G:-1}, Ebm:{B:-1,E:-1,A:-1,D:-1,G:-1,C:-1}
     };
+    var MAJOR_KEYS = ["C","G","D","A","E","B","F","Bb","Eb","Ab","Db","Gb"];
+    var MINOR_KEYS = ["Am","Em","Bm","F#m","C#m","G#m","Dm","Gm","Cm","Fm","Bbm","Ebm"];
 
     var CATALOG = {
       intervals: [["P1","Perfect Unison","perfect",[[0,0],[0,0]]],["m2","Minor 2nd","minor",[[0,0],[1,1]]],["M2","Major 2nd","major",[[0,0],[1,2]]],["m3","Minor 3rd","minor",[[0,0],[2,3]]],["M3","Major 3rd","major",[[0,0],[2,4]]],["P4","Perfect 4th","perfect",[[0,0],[3,5]]],["A4","Augmented 4th (TT)","augmented",[[0,0],[3,6]]],["d5","Diminished 5th (TT)","diminished",[[0,0],[4,6]]],["P5","Perfect 5th","perfect",[[0,0],[4,7]]],["m6","Minor 6th","minor",[[0,0],[5,8]]],["M6","Major 6th","major",[[0,0],[5,9]]],["m7","Minor 7th","minor",[[0,0],[6,10]]],["M7","Major 7th","major",[[0,0],[6,11]]],["P8","Perfect Octave","perfect",[[0,0],[7,12]]]],
@@ -232,65 +324,227 @@
     var ORD = ["Root position","1st inversion","2nd inversion","3rd inversion","4th inversion","5th inversion","6th inversion"];
 
     var cards = [], idx = 0, timer = null, showingAnswer = false, inSession = false;
-    var audioCtx = null;
-    var activeSynth = null;
+    var audioCtx = null, activeSynth = null;
     function $(id) { return document.getElementById(id); }
 
-    function getAudioCtx() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      return audioCtx;
+    function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          return {
+            activeTopic: parsed.activeTopic === "chords" ? "chords" : "intervals",
+            intervals: Object.assign(clone(DEFAULT_STATE.intervals), parsed.intervals || {}),
+            chords: Object.assign(clone(DEFAULT_STATE.chords), parsed.chords || {})
+          };
+        }
+      } catch (e) {}
+      return clone(DEFAULT_STATE);
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateSummaries();
     }
 
+    function selectTopic(topic) {
+      state.activeTopic = topic === "chords" ? "chords" : "intervals";
+      saveState();
+      renderLanding();
+    }
+
+    function renderLanding() {
+      var isInt = state.activeTopic === "intervals";
+      $("topicBtnIntervals").classList.toggle("active", isInt);
+      $("topicBtnChords").classList.toggle("active", !isInt);
+      $("panelIntervals").classList.toggle("hidden", !isInt);
+      $("panelChords").classList.toggle("hidden", isInt);
+      $("loadBtn").textContent = isInt ? "Start Intervals" : "Start Chords";
+      updateSummaries();
+    }
+
+    function fmtKeys(arr) {
+      if (!arr || !arr.length) return "All keys";
+      if (arr.length <= 4) return arr.join(", ");
+      return arr.slice(0, 3).join(", ") + " +" + (arr.length - 3);
+    }
+    function fmtOctaves(arr) {
+      if (!arr || !arr.length) return "All (A0–C8)";
+      var sorted = arr.slice().sort(function(a,b){ return a - b; });
+      return "Octave " + sorted.join(", ");
+    }
+    function fmtColors(arr) {
+      if (!arr || !arr.length) return "Diatonic only";
+      return arr.map(function(c){ return c.replace(/_/g, " "); }).join(", ");
+    }
+    function fmtPlayback(cfg) {
+      var autoTxt = cfg.autoToggle ? ("Auto " + cfg.frontSec + "s/" + cfg.backSec + "s") : "Manual";
+      var dbgTxt = cfg.debugToggle ? " · Debug" : "";
+      return autoTxt + " · " + cfg.limit + " cards" + dbgTxt;
+    }
+    function chordTypeLabel(val) {
+      var map = {
+        all_chords: "All chords",
+        triads: "Triads",
+        sevenths: "7th Chords",
+        sevenths_common: "7ths (common)",
+        extensions: "Extensions",
+        extensions_common: "Ext (common)"
+      };
+      return map[val] || "All chords";
+    }
+    function voicingLabel(val) {
+      var map = { close: "Close", shell: "Shell", drop2: "Drop 2", open: "Open" };
+      return map[val] || "Close";
+    }
+
+    function updateSummaries() {
+      var ic = state.intervals;
+      var cc = state.chords;
+      $("sumIntKeys").textContent = fmtKeys(ic.keys);
+      $("sumIntOctaves").textContent = fmtOctaves(ic.octaves);
+      $("sumIntColors").textContent = fmtColors(ic.colors);
+      $("sumIntPlayback").textContent = fmtPlayback(ic);
+      $("metaIntervals").textContent = fmtKeys(ic.keys) + " · Oct " + (ic.octaves.length ? ic.octaves.join(",") : "All");
+
+      $("sumChordKeys").textContent = fmtKeys(cc.keys);
+      $("sumChordOctaves").textContent = fmtOctaves(cc.octaves);
+      $("sumChordVoicing").textContent = chordTypeLabel(cc.chordType) + " · " + voicingLabel(cc.voicing) + (cc.inversionsToggle ? " + inv" : "");
+      $("sumChordPlayback").textContent = fmtPlayback(cc);
+      $("metaChords").textContent = chordTypeLabel(cc.chordType) + " · " + fmtKeys(cc.keys);
+    }
+
+    function openModal(id) {
+      populateModalFromTopic(id);
+      $(id).classList.remove("hidden");
+    }
+    function closeModal(id) {
+      $(id).classList.add("hidden");
+      updateSummaries();
+    }
+    function backdropClose(e, id) { if (e.target.id === id) closeModal(id); }
+
+    function populateModalFromTopic(id) {
+      var cfg = state[state.activeTopic];
+      if (id === "modalKeys") {
+        var kSet = new Set(cfg.keys || []);
+        var cbs = document.querySelectorAll('#modalKeys input[type="checkbox"]');
+        for (var i = 0; i < cbs.length; i++) cbs[i].checked = kSet.has(cbs[i].value);
+      } else if (id === "modalOctaves") {
+        var oSet = new Set((cfg.octaves || []).map(String));
+        var ocbs = document.querySelectorAll('#octaveChips input[type="checkbox"]');
+        for (var j = 0; j < ocbs.length; j++) ocbs[j].checked = oSet.has(ocbs[j].value);
+      } else if (id === "modalColors") {
+        var cSet = new Set(cfg.colors || []);
+        var ccbs = document.querySelectorAll('#colorChips input[type="checkbox"]');
+        for (var k = 0; k < ccbs.length; k++) ccbs[k].checked = cSet.has(ccbs[k].value);
+      } else if (id === "modalChordVoicing") {
+        $("chordType").value = state.chords.chordType || "all_chords";
+        $("chordVoicing").value = state.chords.voicing || "close";
+        $("inversionsToggle").checked = !!state.chords.inversionsToggle;
+      } else if (id === "modalPlayback") {
+        $("mode").value = cfg.mode !== undefined ? cfg.mode : "harmonic";
+        $("autoToggle").checked = !!cfg.autoToggle;
+        $("frontSec").value = cfg.frontSec || 4;
+        $("backSec").value = cfg.backSec || 3;
+        $("limit").value = cfg.limit || 40;
+        $("debugToggle").checked = !!cfg.debugToggle;
+      }
+    }
+
+    function getChecked(selector) {
+      var nodes = document.querySelectorAll(selector + ':checked');
+      var list = [];
+      for (var i = 0; i < nodes.length; i++) list.push(nodes[i].value);
+      return list;
+    }
+
+    function syncModalToTopic() {
+      var cfg = state[state.activeTopic];
+      if (!$("modalKeys").classList.contains("hidden")) {
+        cfg.keys = getChecked('#modalKeys input[type="checkbox"]');
+      }
+      if (!$("modalOctaves").classList.contains("hidden")) {
+        cfg.octaves = getChecked('#octaveChips input[type="checkbox"]').map(Number);
+      }
+      if (!$("modalColors").classList.contains("hidden")) {
+        cfg.colors = getChecked('#colorChips input[type="checkbox"]');
+      }
+      if (!$("modalChordVoicing").classList.contains("hidden")) {
+        state.chords.chordType = $("chordType").value;
+        state.chords.voicing = $("chordVoicing").value;
+        state.chords.inversionsToggle = $("inversionsToggle").checked;
+      }
+      if (!$("modalPlayback").classList.contains("hidden")) {
+        cfg.mode = $("mode").value;
+        cfg.autoToggle = $("autoToggle").checked;
+        cfg.frontSec = Number($("frontSec").value) || 4;
+        cfg.backSec = Number($("backSec").value) || 3;
+        cfg.limit = Number($("limit").value) || 40;
+        cfg.debugToggle = $("debugToggle").checked;
+      }
+      saveState();
+    }
+
+    function setKeyChips(mode) {
+      var target = new Set(mode === "all" ? MAJOR_KEYS.concat(MINOR_KEYS) : mode === "major" ? MAJOR_KEYS : mode === "minor" ? MINOR_KEYS : []);
+      var cbs = document.querySelectorAll('#modalKeys input[type="checkbox"]');
+      for (var i = 0; i < cbs.length; i++) cbs[i].checked = target.has(cbs[i].value);
+      syncModalToTopic();
+    }
+    function setOctaveChips(arr) {
+      var target = new Set(arr.map(String));
+      var cbs = document.querySelectorAll('#octaveChips input[type="checkbox"]');
+      for (var i = 0; i < cbs.length; i++) cbs[i].checked = target.has(cbs[i].value);
+      syncModalToTopic();
+    }
+    function setColorChips(arr) {
+      var target = new Set(arr);
+      var cbs = document.querySelectorAll('#colorChips input[type="checkbox"]');
+      for (var i = 0; i < cbs.length; i++) cbs[i].checked = target.has(cbs[i].value);
+      syncModalToTopic();
+    }
+
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
     function stopActiveSynth() {
       if (activeSynth) {
         try { activeSynth.stop(); } catch (e) {}
         activeSynth = null;
       }
     }
-
     function playMidiNote(ctx, midi, startTime, duration, volume) {
       var osc = ctx.createOscillator();
       var gain = ctx.createGain();
       osc.type = "triangle";
       osc.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), startTime);
-
       gain.gain.setValueAtTime(0.0001, startTime);
       gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(startTime);
       osc.stop(startTime + duration + 0.05);
     }
-
     function playWebAudioFallback(c) {
       if (!c.midiSeq || !c.midiSeq.length) return;
       var ctx = getAudioCtx();
       if (ctx.state === "suspended") ctx.resume();
       var now = ctx.currentTime + 0.03;
-
       if (c.mode === "harmonic") {
         var vol = Math.min(0.28, 0.7 / Math.max(1, c.midiSeq.length));
-        c.midiSeq.forEach(function (m) {
-          playMidiNote(ctx, m, now, 1.4, vol);
-        });
+        c.midiSeq.forEach(function (m) { playMidiNote(ctx, m, now, 1.4, vol); });
       } else {
-        var step = 0.42;
-        c.midiSeq.forEach(function (m, i) {
-          playMidiNote(ctx, m, now + i * step, 0.85, 0.25);
-        });
+        c.midiSeq.forEach(function (m, i) { playMidiNote(ctx, m, now + i * 0.42, 0.85, 0.25); });
       }
     }
-
     function playCardAudio() {
       if (!inSession || !cards.length) return;
       var c = cards[idx];
       var playBtn = $("playBtn");
       stopActiveSynth();
-
       if (typeof ABCJS !== "undefined" && ABCJS.synth && typeof ABCJS.synth.CreateSynth === "function" && c.audioAbc) {
         var ctx = getAudioCtx();
         var runSynth = function () {
@@ -307,15 +561,9 @@
                 audioContext: ctx,
                 visualObj: visualObjs[0],
                 millisecondsPerMeasure: c.mode === "harmonic" ? 1600 : 1800,
-                options: {
-                  soundFontUrl: "https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/"
-                }
-              }).then(function () {
-                return synth.prime();
-              }).then(function () {
-                if (activeSynth === synth) {
-                  synth.start();
-                }
+                options: { soundFontUrl: "https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/" }
+              }).then(function () { return synth.prime(); }).then(function () {
+                if (activeSynth === synth) synth.start();
                 playBtn.textContent = "▶ Play";
                 playBtn.disabled = false;
               }).catch(function () {
@@ -332,60 +580,15 @@
           }
           playWebAudioFallback(c);
         };
-
-        if (ctx.state === "suspended") {
-          ctx.resume().then(runSynth).catch(runSynth);
-        } else {
-          runSynth();
-        }
+        if (ctx.state === "suspended") ctx.resume().then(runSynth).catch(runSynth);
+        else runSynth();
         return;
       }
-
       playWebAudioFallback(c);
     }
 
-    function openModal(id) { $(id).classList.remove("hidden"); }
-    function closeModal(id) { $(id).classList.add("hidden"); updateSummaries(); }
-    function backdropClose(e, id) { if (e.target.id === id) closeModal(id); }
-
-    function selectText(id) { var el = $(id); return el.options[el.selectedIndex].text; }
-    function updateSummaries() {
-      var catTxt = selectText("category");
-      $("sumCategory").innerHTML = catTxt.replace(" (", "<br>(");
-      $("sumKey").textContent = selectText("key");
-      $("sumClef").textContent = selectText("clef");
-      $("sumMode").textContent = selectText("mode");
-      var octs = getCheckedValues("octaveChips");
-      $("sumOctave").textContent = octs.length ? "Octave " + octs.join(", ") : "All (A0–C8)";
-      var cols = getCheckedValues("colorChips");
-      $("sumColor").textContent = cols.length ? cols.map(function(c){ return c.replace(/_/g," "); }).join(", ") : "Diatonic only";
-      $("sumInversions").textContent = $("inversionsToggle").checked ? "Included" : "Root only";
-      $("sumVoicing").textContent = selectText("voicing");
-      var autoTxt = $("autoToggle").checked ? ("On (" + $("frontSec").value + "s / " + $("backSec").value + "s)") : "Off";
-      var debugTxt = $("debugToggle").checked ? " · Debug" : "";
-      $("sumSession").textContent = autoTxt + " · " + ($("limit").value || 40) + " cards" + debugTxt;
-    }
-
-    function showOptionsScreen() { stopActiveSynth(); inSession = false; $("optionsScreen").classList.remove("hidden"); $("flashcardScreen").classList.add("hidden"); updateSummaries(); }
+    function showOptionsScreen() { stopActiveSynth(); inSession = false; $("optionsScreen").classList.remove("hidden"); $("flashcardScreen").classList.add("hidden"); renderLanding(); }
     function showFlashcardScreen() { inSession = true; $("optionsScreen").classList.add("hidden"); $("flashcardScreen").classList.remove("hidden"); }
-
-    function getCheckedValues(containerId) {
-      var checked = document.querySelectorAll('#' + containerId + ' input[type="checkbox"]:checked');
-      var list = [];
-      for (var i = 0; i < checked.length; i++) list.push(checked[i].value);
-      return list;
-    }
-
-    function setAllCheckboxes(containerId, state) {
-      var cbs = document.querySelectorAll('#' + containerId + ' input[type="checkbox"]');
-      for (var i = 0; i < cbs.length; i++) cbs[i].checked = state;
-      savePrefs();
-    }
-
-    function selectAllOctaves() { setAllCheckboxes("octaveChips", true); }
-    function clearOctaves() { setAllCheckboxes("octaveChips", false); }
-    function selectAllColors() { setAllCheckboxes("colorChips", true); }
-    function clearColors() { setAllCheckboxes("colorChips", false); }
 
     function formatAbcPitch(letter, acc, octave, keyAccs) {
       var keyAcc = keyAccs[letter] !== undefined ? keyAccs[letter] : 0;
@@ -393,19 +596,12 @@
       return octave <= 4 ? accStr + letter.toUpperCase() + ",".repeat(4 - octave) : accStr + letter.toLowerCase() + "'".repeat(octave - 5);
     }
 
-    // Generates a hidden ABC string at true sounding pitch (no 8va/15ma shift) for ABCJS.synth playback
     function buildAudioAbc(keyName, seqNotes, mode, cat, keyAccs) {
       var isHarmonic = mode === "harmonic";
       var isMelodic = mode === "ascending" || mode === "descending";
-      var meter = "M:none";
-      var unitLen = isHarmonic ? "L:1/1" : "L:1/2";
-      if (isMelodic && cat === "triads") {
-        meter = "M:3/4";
-        unitLen = "L:1/4";
-      } else if (isMelodic && cat === "sevenths") {
-        meter = "M:4/4";
-        unitLen = "L:1/4";
-      }
+      var meter = "M:none", unitLen = isHarmonic ? "L:1/1" : "L:1/2";
+      if (isMelodic && cat === "triads") { meter = "M:3/4"; unitLen = "L:1/4"; }
+      else if (isMelodic && cat === "sevenths") { meter = "M:4/4"; unitLen = "L:1/4"; }
       var pitches = seqNotes.map(function (n) { return formatAbcPitch(n.l, n.acc, n.o, keyAccs); });
       var body = isHarmonic ? "[" + pitches.join("") + "]" : pitches.join(" ");
       return "X:1\n" + meter + "\n" + unitLen + "\nQ:1/4=120\n%%MIDI program 0\nK:" + keyName + "\nV:1 clef=treble\n" + body + "|]";
@@ -426,126 +622,56 @@
     }
 
     function formatOttava(notes, octShift, marker, keyAccs, isHarmonic) {
-      var shifted = notes.map(function (n) {
-        return formatAbcPitch(n.l, n.acc, n.o + octShift, keyAccs);
-      });
-      var anno = "";
-      if (marker === "8va" || marker === "15ma") {
-        anno = '"^' + marker + '"';
-      } else if (marker === "8vb" || marker === "15mb") {
-        anno = '"_' + marker + '"';
-      }
-      if (isHarmonic) {
-        return anno + "[" + shifted.join("") + "]";
-      }
-      if (anno && shifted.length) {
-        shifted[0] = anno + shifted[0];
-      }
+      var shifted = notes.map(function (n) { return formatAbcPitch(n.l, n.acc, n.o + octShift, keyAccs); });
+      var anno = (marker === "8va" || marker === "15ma") ? '"^' + marker + '"' : (marker === "8vb" || marker === "15mb") ? '"_' + marker + '"' : "";
+      if (isHarmonic) return anno + "[" + shifted.join("") + "]";
+      if (anno && shifted.length) shifted[0] = anno + shifted[0];
       return shifted.join(" ");
     }
 
     function formatGrandMelodicVoice(seqNotes, isUpper, octShift, marker, keyAccs, useHand) {
-      var anno = "";
-      if (marker === "8va" || marker === "15ma") {
-        anno = '"^' + marker + '"';
-      } else if (marker === "8vb" || marker === "15mb") {
-        anno = '"_' + marker + '"';
-      }
-      var tokens = [];
-      var placed = false;
+      var anno = (marker === "8va" || marker === "15ma") ? '"^' + marker + '"' : (marker === "8vb" || marker === "15mb") ? '"_' + marker + '"' : "";
+      var tokens = [], placed = false;
       for (var i = 0; i < seqNotes.length; i++) {
         var n = seqNotes[i];
         var belongs = useHand ? (isUpper ? n.h === "RH" : n.h === "LH") : (isUpper ? n.midi >= 60 : n.midi < 60);
         if (belongs) {
           var pitch = formatAbcPitch(n.l, n.acc, n.o + octShift, keyAccs);
-          if (anno && !placed) {
-            tokens.push(anno + pitch);
-            placed = true;
-          } else {
-            tokens.push(pitch);
-          }
-        } else {
-          tokens.push("z");
-        }
+          if (anno && !placed) { tokens.push(anno + pitch); placed = true; }
+          else tokens.push(pitch);
+        } else tokens.push("z");
       }
       return tokens.join(" ");
     }
 
     function applyVoicingTemplate(noteObjs, cat, code, voicing) {
-      if (voicing === "close" || (cat !== "sevenths" && cat !== "extensions")) {
-        return null;
-      }
-      var spec = [];
-      var label = "";
-      var omits = "";
-
+      if (voicing === "close" || (cat !== "sevenths" && cat !== "extensions")) return null;
+      var spec = [], label = "", omits = "";
       if (cat === "sevenths") {
-        if (voicing === "shell") {
-          spec = [{ i:0, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:3, o:0, h:"RH" }];
-          label = "Shell voicing";
-          omits = "omits 5";
-        } else if (voicing === "drop2") {
-          spec = [{ i:2, o:-1, h:"LH" }, { i:0, o:0, h:"LH" }, { i:1, o:0, h:"RH" }, { i:3, o:0, h:"RH" }];
-          label = "Drop 2 voicing";
-        } else {
-          spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }];
-          label = "Open shell voicing";
-          omits = "omits 5";
-        }
+        if (voicing === "shell") { spec = [{ i:0, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:3, o:0, h:"RH" }]; label = "Shell voicing"; omits = "omits 5"; }
+        else if (voicing === "drop2") { spec = [{ i:2, o:-1, h:"LH" }, { i:0, o:0, h:"LH" }, { i:1, o:0, h:"RH" }, { i:3, o:0, h:"RH" }]; label = "Drop 2 voicing"; }
+        else { spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }]; label = "Open shell voicing"; omits = "omits 5"; }
       } else {
-        var is9 = code.indexOf("9") !== -1;
-        var is11 = code.indexOf("11") !== -1;
-        var is13 = code.indexOf("13") !== -1;
+        var is9 = code.indexOf("9") !== -1, is11 = code.indexOf("11") !== -1, is13 = code.indexOf("13") !== -1;
         if (voicing === "shell") {
-          if (is9) {
-            spec = [{ i:0, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:3, o:0, h:"RH" }, { i:4, o:0, h:"RH" }];
-            label = "Shell + 9th";
-            omits = "omits 5";
-          } else if (is11) {
-            if (code === "min11") {
-              spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:5, o:0, h:"RH" }];
-              label = "Shell + 11th";
-              omits = "omits 5, 9";
-            } else {
-              spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:4, o:0, h:"RH" }, { i:5, o:0, h:"RH" }];
-              label = "Shell + 11th";
-              omits = "omits 3, 5";
-            }
-          } else {
-            spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:6, o:-1, h:"RH" }];
-            label = "Shell + 13th";
-            omits = "omits 5, 9, 11";
-          }
+          if (is9) { spec = [{ i:0, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:3, o:0, h:"RH" }, { i:4, o:0, h:"RH" }]; label = "Shell + 9th"; omits = "omits 5"; }
+          else if (is11) {
+            if (code === "min11") { spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:5, o:0, h:"RH" }]; label = "Shell + 11th"; omits = "omits 5, 9"; }
+            else { spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:4, o:0, h:"RH" }, { i:5, o:0, h:"RH" }]; label = "Shell + 11th"; omits = "omits 3, 5"; }
+          } else { spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:6, o:-1, h:"RH" }]; label = "Shell + 13th"; omits = "omits 5, 9, 11"; }
         } else {
-          if (is9) {
-            spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:4, o:0, h:"RH" }];
-            label = "Open 9th voicing";
-            omits = "omits 5";
-          } else if (is11) {
-            if (code === "min11") {
-              spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:4, o:0, h:"RH" }, { i:5, o:0, h:"RH" }];
-              label = "Open 11th voicing";
-              omits = "omits 5";
-            } else {
-              spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:2, o:1, h:"RH" }, { i:4, o:0, h:"RH" }, { i:5, o:0, h:"RH" }];
-              label = "Open 11th voicing";
-              omits = "omits 3";
-            }
-          } else if (is13) {
-            spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:4, o:0, h:"RH" }, { i:6, o:-1, h:"RH" }];
-            label = "Open 13th voicing";
-            omits = "omits 5, 11";
-          }
+          if (is9) { spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:4, o:0, h:"RH" }]; label = "Open 9th voicing"; omits = "omits 5"; }
+          else if (is11) {
+            if (code === "min11") { spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:4, o:0, h:"RH" }, { i:5, o:0, h:"RH" }]; label = "Open 11th voicing"; omits = "omits 5"; }
+            else { spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:2, o:1, h:"RH" }, { i:4, o:0, h:"RH" }, { i:5, o:0, h:"RH" }]; label = "Open 11th voicing"; omits = "omits 3"; }
+          } else if (is13) { spec = [{ i:0, o:0, h:"LH" }, { i:3, o:0, h:"LH" }, { i:1, o:1, h:"RH" }, { i:4, o:0, h:"RH" }, { i:6, o:-1, h:"RH" }]; label = "Open 13th voicing"; omits = "omits 5, 11"; }
         }
       }
-
       var notes = [];
       for (var s = 0; s < spec.length; s++) {
-        var st = spec[s];
-        var src = noteObjs[st.i];
+        var st = spec[s], src = noteObjs[st.i];
         if (!src) return null;
-        var o = src.o + st.o;
-        var midi = src.midi + st.o * 12;
+        var o = src.o + st.o, midi = src.midi + st.o * 12;
         if (midi < 21 || midi > 108) return null;
         notes.push({ l:src.l, acc:src.acc, o:o, midi:midi, h:st.h });
       }
@@ -554,83 +680,64 @@
     }
 
     function buildAbc(keyName, seqNotes, clefMode, mode, cat, keyAccs, useHand) {
-      var isHarmonic = mode === "harmonic";
-      var isMelodic = mode === "ascending" || mode === "descending";
-      var meter = "M:none";
-      var unitLen = isHarmonic ? "L:1/1" : "L:1/2";
-      if (isMelodic && cat === "triads") {
-        meter = "M:3/4";
-        unitLen = "L:1/4";
-      } else if (isMelodic && cat === "sevenths") {
-        meter = "M:4/4";
-        unitLen = "L:1/4";
-      }
+      var isHarmonic = mode === "harmonic", isMelodic = mode === "ascending" || mode === "descending";
+      var meter = "M:none", unitLen = isHarmonic ? "L:1/1" : "L:1/2";
+      if (isMelodic && cat === "triads") { meter = "M:3/4"; unitLen = "L:1/4"; }
+      else if (isMelodic && cat === "sevenths") { meter = "M:4/4"; unitLen = "L:1/4"; }
 
       if (clefMode === "grand") {
         var upper = seqNotes.filter(function (n) { return useHand ? n.h === "RH" : n.midi >= 60; });
         var lower = seqNotes.filter(function (n) { return useHand ? n.h === "LH" : n.midi < 60; });
-
-        var upperClef = "treble";
+        var upperClef = "treble", lowerClef = "bass";
         if (upper.length) {
           var upMax = Math.max.apply(null, upper.map(function (n) { return n.midi; }));
           var upMin = Math.min.apply(null, upper.map(function (n) { return n.midi; }));
           if (upMin < 53 && upMax <= 67) upperClef = "bass";
         }
-        var lowerClef = "bass";
         if (lower.length) {
           var lowMax = Math.max.apply(null, lower.map(function (n) { return n.midi; }));
           var lowMin = Math.min.apply(null, lower.map(function (n) { return n.midi; }));
           if (lowMax > 67 && lowMin >= 53) lowerClef = "treble";
         }
-
         if (upperClef === lowerClef) {
           var cSpec = getOttavaSpec(seqNotes, upperClef);
-          var cMusic = formatOttava(seqNotes, cSpec.octShift, cSpec.marker, keyAccs, isHarmonic);
-          return "X:1\n" + meter + "\n" + unitLen + "\nK:" + keyName + "\nV:1 clef=" + upperClef + "\n" + cMusic + "|]";
+          return "X:1\n" + meter + "\n" + unitLen + "\nK:" + keyName + "\nV:1 clef=" + upperClef + "\n" + formatOttava(seqNotes, cSpec.octShift, cSpec.marker, keyAccs, isHarmonic) + "|]";
         }
-
         var upSpec = upperClef === "treble" ? getOttavaSpec(upper, "treble") : { octShift: 0, marker: "" };
         var lowSpec = lowerClef === "bass" ? getOttavaSpec(lower, "bass") : { octShift: 0, marker: "" };
-
-        var v1Music, v2Music;
-        if (isHarmonic) {
-          v1Music = upper.length ? formatOttava(upper, upSpec.octShift, upSpec.marker, keyAccs, true) : "z";
-          v2Music = lower.length ? formatOttava(lower, lowSpec.octShift, lowSpec.marker, keyAccs, true) : "z";
-        } else {
-          v1Music = formatGrandMelodicVoice(seqNotes, true, upSpec.octShift, upSpec.marker, keyAccs, useHand);
-          v2Music = formatGrandMelodicVoice(seqNotes, false, lowSpec.octShift, lowSpec.marker, keyAccs, useHand);
-        }
+        var v1Music = isHarmonic ? (upper.length ? formatOttava(upper, upSpec.octShift, upSpec.marker, keyAccs, true) : "z") : formatGrandMelodicVoice(seqNotes, true, upSpec.octShift, upSpec.marker, keyAccs, useHand);
+        var v2Music = isHarmonic ? (lower.length ? formatOttava(lower, lowSpec.octShift, lowSpec.marker, keyAccs, true) : "z") : formatGrandMelodicVoice(seqNotes, false, lowSpec.octShift, lowSpec.marker, keyAccs, useHand);
         return "X:1\n" + meter + "\n" + unitLen + "\n%%score {1 | 2}\nK:" + keyName + "\nV:1 clef=" + upperClef + "\n" + v1Music + "|]\nV:2 clef=" + lowerClef + "\n" + v2Music + "|]";
       }
-
       var spec = getOttavaSpec(seqNotes, clefMode);
-      var music = formatOttava(seqNotes, spec.octShift, spec.marker, keyAccs, isHarmonic);
-      return "X:1\n" + meter + "\n" + unitLen + "\nK:" + keyName + "\nV:1 clef=" + clefMode + "\n" + music + "|]";
+      return "X:1\n" + meter + "\n" + unitLen + "\nK:" + keyName + "\nV:1 clef=" + clefMode + "\n" + formatOttava(seqNotes, spec.octShift, spec.marker, keyAccs, isHarmonic) + "|]";
     }
 
-    function generateDeck(filters, limit) {
-      var rawCat = filters.category;
-      var forcedVoicing = null;
-      if (rawCat === "sevenths_common") {
-        rawCat = "sevenths";
-        forcedVoicing = "shell";
-      } else if (rawCat === "extensions_common") {
-        rawCat = "extensions";
-        forcedVoicing = "open";
+    function generateDeck(topic, cfg) {
+      var cats = [], forcedVoicing = null;
+      if (topic === "intervals") {
+        cats = ["intervals"];
+      } else {
+        var ct = cfg.chordType || "all_chords";
+        if (ct === "all_chords") cats = ["triads", "sevenths", "extensions"];
+        else if (ct === "sevenths_common") { cats = ["sevenths"]; forcedVoicing = "shell"; }
+        else if (ct === "extensions_common") { cats = ["extensions"]; forcedVoicing = "open"; }
+        else cats = [ct];
       }
-      var cats = rawCat ? [rawCat] : Object.keys(CATALOG);
-      var keys = filters.key ? [filters.key] : Object.keys(KEYS);
-      var modes = filters.mode ? [filters.mode] : ["harmonic","ascending","descending"];
-      var octSet = filters.octaves && filters.octaves.length ? new Set(filters.octaves.map(Number)) : null;
-      var colorSet = filters.colors && filters.colors.length ? new Set(filters.colors) : null;
-      var voicingMode = forcedVoicing || filters.voicing || "close";
+      var keys = (cfg.keys && cfg.keys.length) ? cfg.keys : Object.keys(KEYS);
+      var modes = cfg.mode ? [cfg.mode] : ["harmonic", "ascending", "descending"];
+      var octSet = (cfg.octaves && cfg.octaves.length) ? new Set(cfg.octaves.map(Number)) : null;
+      var colorSet = (topic === "intervals" && cfg.colors && cfg.colors.length) ? new Set(cfg.colors) : null;
+      var voicingMode = forcedVoicing || cfg.voicing || "close";
+      var limit = Math.max(1, Math.min(500, Number(cfg.limit) || 40));
       var out = [];
 
       for (var cIdx = 0; cIdx < cats.length; cIdx++) {
         var cat = cats[cIdx], items = CATALOG[cat], isChord = cat !== "intervals";
-        var useTwoHandVoicing = voicingMode !== "close" && (cat === "sevenths" || cat === "extensions");
+        var useTwoHandVoicing = isChord && voicingMode !== "close" && (cat === "sevenths" || cat === "extensions");
         for (var kIdx = 0; kIdx < keys.length; kIdx++) {
           var keyName = keys[kIdx], keyAccs = KEYS[keyName];
+          if (!keyAccs) continue;
           for (var oct = 0; oct <= 8; oct++) {
             if (octSet && !octSet.has(oct)) continue;
             for (var i = 0; i < 7; i++) {
@@ -685,8 +792,7 @@
                   continue;
                 }
 
-                var maxInv = (isChord && filters.inversions) ? noteObjs.length - 1 : 0;
-
+                var maxInv = (isChord && cfg.inversionsToggle) ? noteObjs.length - 1 : 0;
                 for (var inv = 0; inv <= maxInv; inv++) {
                   var voiced = [], invValid = true;
                   for (var v = 0; v < noteObjs.length; v++) {
@@ -702,21 +808,14 @@
                   }
                   if (!invValid) continue;
 
-                  var minM = voiced[0].midi;
-                  var maxM = voiced[voiced.length - 1].midi;
+                  var minM = voiced[0].midi, maxM = voiced[voiced.length - 1].midi;
                   var midM = Math.round((minM + maxM) / 2);
                   var clef = midM < 60 ? "bass" : "treble";
-                  if (filters.clef && filters.clef !== clef) continue;
-
                   var clefMode = (clef === "treble" && minM < 53) || (clef === "bass" && maxM > 67) ? "grand" : clef;
 
-                  var txtNotes = [];
-                  for (var n = 0; n < voiced.length; n++) {
-                    txtNotes.push(voiced[n].l + ACC_TXT[String(voiced[n].acc)] + voiced[n].o);
-                  }
-
+                  var txtNotes = voiced.map(function (n) { return n.l + ACC_TXT[String(n.acc)] + n.o; });
                   var invLabel = isChord ? (ORD[inv] || (inv + "th inversion")) : "";
-                  var title = cat === "intervals" ? name + " (" + code + ")" : rootTxt + " " + name + " (" + code + ")" + (filters.inversions ? " — " + invLabel : "");
+                  var title = cat === "intervals" ? name + " (" + code + ")" : rootTxt + " " + name + " (" + code + ")" + (cfg.inversionsToggle ? " — " + invLabel : "");
 
                   for (var mIdx2 = 0; mIdx2 < modes.length; mIdx2++) {
                     var mode2 = modes[mIdx2];
@@ -752,8 +851,9 @@
     function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
     function scheduleAuto() {
       clearTimer();
-      if (!inSession || !$("autoToggle").checked || !cards.length) return;
-      var sec = showingAnswer ? Number($("backSec").value) : Number($("frontSec").value);
+      var cfg = state[state.activeTopic];
+      if (!inSession || !cfg.autoToggle || !cards.length) return;
+      var sec = showingAnswer ? Number(cfg.backSec) : Number(cfg.frontSec);
       timer = setTimeout(function () { if (!showingAnswer) revealAnswer(); else nextCard(); }, Math.max(500, (sec || 3) * 1000));
     }
 
@@ -761,6 +861,7 @@
       stopActiveSynth();
       clearTimer(); showingAnswer = false; $("answer").classList.add("hidden");
       var debugEl = $("abcDebug");
+      var cfg = state[state.activeTopic];
       if (!cards.length) {
         $("status").textContent = "No cards matched those filters.";
         $("prompt").textContent = ""; $("paper").innerHTML = "";
@@ -778,26 +879,16 @@
       } else {
         paperEl.innerHTML = "<pre style='text-align:left;'>" + c.abc + "</pre>";
       }
-      if ($("debugToggle").checked) {
-        debugEl.textContent = c.abc;
-        debugEl.classList.remove("hidden");
-      } else {
-        debugEl.textContent = "";
-        debugEl.classList.add("hidden");
-      }
+      if (cfg.debugToggle) { debugEl.textContent = c.abc; debugEl.classList.remove("hidden"); }
+      else { debugEl.textContent = ""; debugEl.classList.add("hidden"); }
       $("answer").innerHTML = "<strong>" + c.answerTitle + "</strong><br>" + c.answerNotes + "<br><small>" + c.answerMeta + "</small>";
       $("revealBtn").disabled = false; $("playBtn").textContent = "▶ Play"; $("playBtn").disabled = false; $("nextBtn").disabled = false;
       scheduleAuto();
     }
 
     function startSession() {
-      savePrefs();
-      cards = generateDeck({
-        category:$("category").value, key:$("key").value,
-        octaves:getCheckedValues("octaveChips"), clef:$("clef").value,
-        colors:getCheckedValues("colorChips"), mode:$("mode").value,
-        inversions:$("inversionsToggle").checked, voicing:$("voicing").value
-      }, Math.max(1, Math.min(500, Number($("limit").value) || 40)));
+      saveState();
+      cards = generateDeck(state.activeTopic, state[state.activeTopic]);
       idx = 0; showFlashcardScreen(); renderCard();
     }
 
@@ -805,48 +896,14 @@
     function revealAnswer() { if (!inSession || !cards.length) return; showingAnswer = true; $("answer").classList.remove("hidden"); scheduleAuto(); }
     function nextCard() { if (!inSession || !cards.length) return; idx = (idx + 1) % cards.length; renderCard(); }
 
-    function savePrefs() {
-      try {
-        localStorage.setItem("musicFlashcardsPrefs", JSON.stringify({
-          category:$("category").value, key:$("key").value,
-          octaves:getCheckedValues("octaveChips"), clef:$("clef").value,
-          colors:getCheckedValues("colorChips"), mode:$("mode").value,
-          inversionsToggle:$("inversionsToggle").checked, voicing:$("voicing").value,
-          autoToggle:$("autoToggle").checked, frontSec:$("frontSec").value, backSec:$("backSec").value,
-          limit:$("limit").value, debugToggle:$("debugToggle").checked
-        }));
-      } catch (e) {}
-      updateSummaries();
-    }
-
-    (function init() {
-      try {
-        var saved = localStorage.getItem("musicFlashcardsPrefs");
-        if (saved) {
-          var p = JSON.parse(saved);
-          ["category","key","clef","mode","voicing","frontSec","backSec","limit"].forEach(function (id) { if (p[id] !== undefined && $(id)) $(id).value = p[id]; });
-          if (Array.isArray(p.octaves)) {
-            var oSet = new Set(p.octaves.map(String)), oCbs = document.querySelectorAll('#octaveChips input[type="checkbox"]');
-            for (var o = 0; o < oCbs.length; o++) oCbs[o].checked = oSet.has(oCbs[o].value);
-          }
-          if (Array.isArray(p.colors)) {
-            var cSet = new Set(p.colors), cCbs = document.querySelectorAll('#colorChips input[type="checkbox"]');
-            for (var i = 0; i < cCbs.length; i++) cCbs[i].checked = cSet.has(cCbs[i].value);
-          }
-          if (typeof p.inversionsToggle === "boolean" && $("inversionsToggle")) $("inversionsToggle").checked = p.inversionsToggle;
-          if (typeof p.autoToggle === "boolean" && $("autoToggle")) $("autoToggle").checked = p.autoToggle;
-          if (typeof p.debugToggle === "boolean" && $("debugToggle")) $("debugToggle").checked = p.debugToggle;
-        }
-      } catch (e) {}
-      showOptionsScreen();
-    })();
-
     document.addEventListener("keydown", function (e) {
       if (!inSession || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
       if (e.code === "Space") { e.preventDefault(); revealAnswer(); }
       else if (e.code === "KeyP") { e.preventDefault(); playCardAudio(); }
       else if (e.code === "Enter" || e.code === "ArrowRight") { e.preventDefault(); nextCard(); }
     });
+
+    showOptionsScreen();
   </script>
 </body>
 </html>

@@ -1,0 +1,21 @@
+attached is the source for v10
+let's start with simplifying the landing page, top level items
+- intervals
+- chords
+- start  - automatically starts the last or currently selected
+- intervals and chords have their own sticky options. this allows the user to have different persistent selections based on the study topic
+- interval specific options
+  - keys, multi-select
+  - piano octave, defaults to common range
+  - color/quality, multi-select, defaults to diatonic
+  - playback options
+    - auto-advance and timing
+- chord specific options
+  - keys, multi-select
+  - piano octave, defaults to common range
+  - playback options
+    - auto-advance and timing
+  - voicing
+    - follows the current Type selection, but excludes intervals
+    - adds options from current Voicing
+- general: all card generation and presentation should prioritize common practice and reduce sight-reading friction
