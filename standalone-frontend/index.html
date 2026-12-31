@@ -251,7 +251,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2026-12-31-v11";
+    var APP_VERSION = "2026-12-31-v12";
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -799,7 +799,7 @@
                     var srcNote = noteObjs[(v + inv) % noteObjs.length];
                     var newOct = srcNote.o, newMidi = srcNote.midi;
                     if (v + inv >= noteObjs.length) { newOct += 1; newMidi += 12; }
-                    if (voiced.length && newMidi <= voiced[voiced.length - 1].midi) {
+                    if (isChord && voiced.length && newMidi <= voiced[voiced.length - 1].midi) {
                       var shift = Math.ceil((voiced[voiced.length - 1].midi - newMidi + 1) / 12);
                       newOct += shift; newMidi += 12 * shift;
                     }
