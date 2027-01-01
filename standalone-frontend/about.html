@@ -29,24 +29,33 @@
 <body>
   <article class="doc">
     <div class="top-bar">
-      <h1>Music Flashcards <span class="badge">v18</span></h1>
+      <h1>Music Flashcards <span class="badge">v23</span></h1>
       <a class="back-link" href="index.html">← Back to App</a>
     </div>
 
-    <p>A single-file, browser-based flashcard trainer designed for <strong>piano sight-reading and ear training</strong>. It renders standard music notation via <code>abcjs</code> and plays back chords, intervals, and cadences directly in the browser with <code>ABCJS.synth</code> (plus a Web Audio API fallback).</p>
+    <p>A single-file, browser-based flashcard trainer designed for <strong>piano sight-reading and ear training</strong>. It renders standard music notation via <code>abcjs</code> and plays back intervals, chords, and cadences directly in the browser with <code>ABCJS.synth</code> (plus a Web Audio API fallback).</p>
 
     <h2>Features</h2>
     <ul>
-      <li><strong>Topic-Oriented Landing Page:</strong> Quickly launch <strong>Intervals</strong>, <strong>Chords</strong>, or <strong>Cadences</strong> using the top-level selector and a single <strong>Start</strong> button.</li>
+      <li><strong>Topic-Oriented Landing Page:</strong> Quickly launch <strong>Intervals</strong>, <strong>Chords</strong>, or <strong>Cadences</strong> using the top-level 3-column selector and a single <strong>Start</strong> button.</li>
       <li><strong>Independent Sticky Preferences:</strong> Each topic saves its own settings separately in <code>localStorage</code> (<code>musicFlashcardsTopicPrefs_v11</code>), so switching between topics preserves your keys, octave range, voicings, and playback timers.</li>
       <li><strong>Common-Practice Piano Engraving:</strong>
         <ul>
           <li>Defaults to the comfortable sight-reading register (<strong>Octaves 3, 4, and 5</strong>).</li>
           <li>Automatically applies <code>8va</code> / <code>15ma</code> / <code>8vb</code> / <code>15mb</code> markers and switches to the grand staff when notes cross past standard single-staff ledger thresholds.</li>
           <li>Filters out extreme enharmonic spellings and excludes rare augmented/diminished octaves (<code>A8</code> / <code>d8</code>) by default.</li>
+          <li>Keeps unison intervals (<code>P1</code>) at true pitch (no accidental octave bump).</li>
         </ul>
       </li>
-      <li><strong>Audio Playback:</strong> Plays cards at true sounding pitch using <code>ABCJS.synth</code> (FluidR3_GM soundfont) with a built-in Web Audio API triangle-wave fallback.</li>
+      <li><strong>Responsive Cadence Wrapping &amp; Measure Math:</strong>
+        <ul>
+          <li>Automatically keeps cadences on <strong>1 line when they fit</strong> the screen width and wraps to <strong>2 grand-staff lines</strong> (1 measure per system) only when the container width would be exceeded.</li>
+          <li>Dynamically re-checks fit on window resize or device rotation.</li>
+          <li>Uses exact <code>4/4</code> measure math (<code>L:1/2</code>): 3-chord cadences automatically extend the final chord to a whole note (<code>2</code>) to fill the second measure.</li>
+        </ul>
+      </li>
+      <li><strong>Audio Playback:</strong> Plays cards at true sounding pitch using <code>ABCJS.synth</code> (<code>FluidR3_GM</code> soundfont) with a built-in Web Audio API triangle-wave fallback.</li>
+      <li><strong>Built-In About Page:</strong> An <strong>About</strong> link in the top header opens <code>about.html</code> in the same window—working both locally (<code>file://</code>) and from a server with no CORS issues.</li>
       <li><strong>Auto-Advance &amp; Debug Mode:</strong> Configurable front/back display timers, card limits, and an optional <strong>Debug</strong> toggle to inspect the generated ABC notation directly beneath the staff.</li>
     </ul>
 
@@ -91,7 +100,7 @@
     <ol>
       <li>Open <code>index.html</code> in any modern web browser (no build step or server required; an internet connection is used to load <code>abcjs</code> and the soundfont from CDN).</li>
       <li>Select <strong>Intervals</strong>, <strong>Chords</strong>, or <strong>Cadences</strong> to view or adjust that topic's options.</li>
-      <li>Click <strong>Start</strong> to launch the session.</li>
+      <li>Click <strong>Start</strong> to launch the session, or <strong>About</strong> in the header to view this page in the same window.</li>
     </ol>
 
     <h3>Keyboard Shortcuts</h3>
@@ -109,8 +118,9 @@
     <h2>Tech Stack &amp; Versioning</h2>
     <ul>
       <li><strong>Rendering &amp; Audio:</strong> <a href="https://www.abcjs.net/" target="_blank" rel="noopener">abcjs</a> <code>6.4.4</code> + Web Audio API fallback.</li>
+      <li><strong>Documentation:</strong> Standalone <code>about.html</code> (same-window link from <code>index.html</code>, compatible with both local <code>file://</code> and static hosting).</li>
       <li><strong>Persistence:</strong> Browser <code>localStorage</code> (<code>musicFlashcardsTopicPrefs_v11</code>).</li>
-      <li><strong>Cache-Busting:</strong> Update <code>APP_VERSION</code> at the top of the <code>&lt;script&gt;</code> tag in <code>index.html</code> (currently <code>2027-01-01-v18</code>) when deploying updates so browsers automatically reload the latest version.</li>
+      <li><strong>Cache-Busting:</strong> Update <code>APP_VERSION</code> at the top of the <code>&lt;script&gt;</code> tag in <code>index.html</code> (currently <code>2027-01-01-v23</code>) when deploying updates so browsers automatically reload the latest version.</li>
     </ul>
 
     <h2>Legacy Anki Workflow</h2>
