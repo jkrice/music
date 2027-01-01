@@ -321,7 +321,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2027-01-01-v22";
+    var APP_VERSION = "2027-01-01-v23";
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -433,7 +433,7 @@
     var ORD = ["Root position","1st inversion","2nd inversion","3rd inversion","4th inversion","5th inversion","6th inversion"];
 
     var cards = [], idx = 0, timer = null, showingAnswer = false, inSession = false;
-    var audioCtx = null, activeSynth = null;
+    var audioCtx = null, activeSynth = null, resizeTimer = null;
     function $(id) { return document.getElementById(id); }
 
     function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
@@ -858,10 +858,16 @@
       return bars;
     }
 
-    function formatCadenceGrandStaff(v1Bars, v2Bars, keyName, includeTempo) {
+    function formatCadenceSingleLine(v1Bars, v2Bars, keyName, includeTempo) {
+      var header = "X:1\nM:4/4\nL:1/2\n" + (includeTempo ? "Q:1/4=96\n%%MIDI program 0\n" : "") + "%%score {1 | 2}\nK:" + keyName + "\n";
+      var v1 = v1Bars.join(" | ") + " |]";
+      var v2 = v2Bars.join(" | ") + " |]";
+      return header + "V:1 clef=treble\n" + v1 + "\nV:2 clef=bass\n" + v2;
+    }
+
+    function formatCadenceTwoLines(v1Bars, v2Bars, keyName, includeTempo) {
       var header = "X:1\nM:4/4\nL:1/2\n" + (includeTempo ? "Q:1/4=96\n%%MIDI program 0\n" : "") + "%%score {1 | 2}\nK:" + keyName + "\n";
       header += "V:1 clef=treble\nV:2 clef=bass\n";
-      // Put 1 measure per system (2 chords per line) when there are 2+ measures (3+ chords)
       var lines = [];
       for (var i = 0; i < v1Bars.length; i++) {
         var barEnd = (i === v1Bars.length - 1) ? " |]" : " |";
@@ -999,17 +1005,24 @@
           });
           var v1Bars = buildCadenceBars(v1Parts);
           var v2Bars = buildCadenceBars(v2Parts);
-          var abc = formatCadenceGrandStaff(v1Bars, v2Bars, keyName, false);
-          var audioAbc = formatCadenceGrandStaff(v1Bars, v2Bars, keyName, true);
+          var abcSingle = formatCadenceSingleLine(v1Bars, v2Bars, keyName, false);
+          var abcTwoLine = formatCadenceTwoLines(v1Bars, v2Bars, keyName, false);
+          var audioAbc = formatCadenceSingleLine(v1Bars, v2Bars, keyName, true);
+          var singleStaffWidth = Math.round(180 + def.steps.length * 85);
 
           out.push({
             isCadence: true,
             prompt: "Identify this cadence (" + keyLabel + ")",
-            abc: abc,
+            abc: abcSingle,
+            abcSingle: abcSingle,
+            abcTwoLine: abcTwoLine,
             audioAbc: audioAbc,
             mode: "harmonic",
             chordMidiSeq: chordMidiSeq,
-            staffwidth: 340,
+            staffwidth: singleStaffWidth,
+            singleStaffWidth: singleStaffWidth,
+            twoLineStaffWidth: 340,
+            barCount: v1Bars.length,
             answerTitle: def.name,
             answerNotes: def.romans.join(" → ") + " (" + chordSymbols.join(" → ") + ")",
             answerMeta: "Key: " + keyLabel + " · Genre: " + def.genre + " · Voicing: " + vDesc
@@ -1171,11 +1184,38 @@
       timer = setTimeout(function () { if (!showingAnswer) revealAnswer(); else nextCard(); }, Math.max(500, (sec || 3) * 1000));
     }
 
+    function renderCardNotation(c) {
+      var paperEl = $("paper");
+      paperEl.innerHTML = "";
+      var debugEl = $("abcDebug");
+      var cfg = state[state.activeTopic];
+      var activeAbc = c.abc;
+      var activeWidth = c.staffwidth;
+
+      if (c.isCadence && c.barCount > 1 && c.abcTwoLine) {
+        var availWidth = paperEl.clientWidth || window.innerWidth - 40;
+        var scaledNeeded = c.singleStaffWidth * 1.15;
+        if (availWidth < scaledNeeded) {
+          activeAbc = c.abcTwoLine;
+          activeWidth = c.twoLineStaffWidth;
+        }
+      }
+
+      if (typeof ABCJS !== "undefined" && typeof ABCJS.renderAbc === "function") {
+        ABCJS.renderAbc(paperEl, activeAbc, { staffwidth: activeWidth, scale: 1.2 });
+        if (!paperEl.querySelector("svg")) paperEl.innerHTML = "<pre style='text-align:left;'>" + activeAbc + "</pre>";
+      } else {
+        paperEl.innerHTML = "<pre style='text-align:left;'>" + activeAbc + "</pre>";
+      }
+
+      if (cfg.debugToggle) { debugEl.textContent = activeAbc; debugEl.classList.remove("hidden"); }
+      else { debugEl.textContent = ""; debugEl.classList.add("hidden"); }
+    }
+
     function renderCard() {
       stopActiveSynth();
       clearTimer(); showingAnswer = false; $("answer").classList.add("hidden");
       var debugEl = $("abcDebug");
-      var cfg = state[state.activeTopic];
       if (!cards.length) {
         $("status").textContent = "No cards matched those filters.";
         $("prompt").textContent = ""; $("paper").innerHTML = "";
@@ -1186,19 +1226,19 @@
       var c = cards[idx];
       $("status").textContent = "Card " + (idx + 1) + " of " + cards.length;
       $("prompt").textContent = c.prompt;
-      var paperEl = $("paper"); paperEl.innerHTML = "";
-      if (typeof ABCJS !== "undefined" && typeof ABCJS.renderAbc === "function") {
-        ABCJS.renderAbc(paperEl, c.abc, { staffwidth: c.staffwidth, scale: 1.2 });
-        if (!paperEl.querySelector("svg")) paperEl.innerHTML = "<pre style='text-align:left;'>" + c.abc + "</pre>";
-      } else {
-        paperEl.innerHTML = "<pre style='text-align:left;'>" + c.abc + "</pre>";
-      }
-      if (cfg.debugToggle) { debugEl.textContent = c.abc; debugEl.classList.remove("hidden"); }
-      else { debugEl.textContent = ""; debugEl.classList.add("hidden"); }
+      renderCardNotation(c);
       $("answer").innerHTML = "<strong>" + c.answerTitle + "</strong><br>" + c.answerNotes + "<br><small>" + c.answerMeta + "</small>";
       $("revealBtn").disabled = false; $("playBtn").textContent = "▶ Play"; $("playBtn").disabled = false; $("nextBtn").disabled = false;
       scheduleAuto();
     }
+
+    window.addEventListener("resize", function () {
+      if (!inSession || !cards.length) return;
+      var c = cards[idx];
+      if (!c || !c.isCadence) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { renderCardNotation(c); }, 120);
+    });
 
     function startSession() {
       saveState();
