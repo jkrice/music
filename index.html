@@ -12,7 +12,10 @@
     :root { --bg:#f8fafc; --surface:#fff; --panel:#f1f5f9; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --primary:#2563eb; --primary-soft:#dbeafe; --danger:#dc2626; --answer-bg:#eff6ff; }
     * { box-sizing:border-box; }
     body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); max-width:740px; margin:0 auto; padding:1rem 0.9rem 3rem; font-size:16px; }
-    h1 { font-size:1.55rem; margin:0 0 1rem; }
+    .page-head { display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin:0 0 1rem; }
+    h1 { font-size:1.55rem; margin:0; }
+    .about-link { display:inline-flex; align-items:center; padding:0.42rem 0.85rem; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--primary); font-size:0.9rem; font-weight:600; text-decoration:none; }
+    .about-link:hover { background:var(--primary-soft); border-color:var(--primary); }
     .top-topics { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0.65rem; margin-bottom:0.9rem; }
     @media (max-width:480px) { .top-topics { grid-template-columns:1fr; } }
     .topic-card { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.3rem; padding:1.15rem 0.7rem; background:var(--surface); color:var(--text); border:2px solid var(--border); border-radius:14px; font-size:1.08rem; font-weight:700; cursor:pointer; transition:border-color 0.15s, background 0.15s; text-align:center; }
@@ -71,7 +74,10 @@
   </style>
 </head>
 <body>
-  <h1>Music Flashcards</h1>
+  <header class="page-head">
+    <h1>Music Flashcards</h1>
+    <a class="about-link" href="README.md" target="_blank" rel="noopener">About</a>
+  </header>
   <div id="errorBanner"></div>
 
   <div id="optionsScreen">
@@ -315,7 +321,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2027-01-01-v16";
+    var APP_VERSION = "2027-01-01-v17";
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -927,11 +933,7 @@
 
             if (voicingMode === "shell") {
               chosenLh = [lhNote];
-              if (isSeventh) {
-                chosenRh = [rawPitches[1], rawPitches[3]];
-              } else {
-                chosenRh = [rawPitches[1], rawPitches[2]];
-              }
+              chosenRh = isSeventh ? [rawPitches[1], rawPitches[3]] : [rawPitches[1], rawPitches[2]];
               chosenRh = bestVoiceLeading(chosenRh, prevRh);
             } else if (voicingMode === "drop2" && isSeventh) {
               var fifth = rawPitches[2];
