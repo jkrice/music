@@ -47,6 +47,7 @@
     .subhead { font-size:0.82rem; font-weight:700; color:var(--muted); text-transform:uppercase; margin:0.9rem 0 0.45rem; }
     .toggle-row { display:flex; align-items:center; gap:0.65rem; padding:0.65rem 0; font-size:1.02rem; font-weight:500; cursor:pointer; }
     .toggle-row input { width:1.2rem; height:1.2rem; accent-color:var(--primary); }
+    .divider { border:0; border-top:1px solid #e2e8f0; margin:0.9rem 0; }
     .note { font-size:0.86rem; color:var(--muted); margin:0 0 0.75rem; line-height:1.4; }
     .card { background:var(--surface); border:1px solid #e2e8f0; border-radius:16px; padding:1.25rem 0.9rem 1.5rem; text-align:center; }
     .card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; }
@@ -186,6 +187,9 @@
         <label class="chip"><input type="checkbox" value="augmented" onchange="syncModalToTopic()" /> augmented</label>
         <label class="chip"><input type="checkbox" value="diminished" onchange="syncModalToTopic()" /> diminished</label>
       </div>
+      <hr class="divider" />
+      <label class="toggle-row"><input type="checkbox" id="includeRareIntervals" onchange="syncModalToTopic()" /><span>Include rare octaves (A8 / d8)</span></label>
+      <p class="note">Off by default to match common-practice piano sight reading. Augmented and diminished octaves only appear when checked (and augmented/diminished quality is selected).</p>
     </div>
   </div>
 
@@ -251,7 +255,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2026-12-31-v12";
+    var APP_VERSION = "2027-01-01-v13";
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -277,6 +281,7 @@
         keys: [],
         octaves: [3, 4, 5],
         colors: [],
+        includeRareIntervals: false,
         mode: "harmonic",
         autoToggle: false,
         frontSec: 4,
@@ -311,7 +316,24 @@
     var MINOR_KEYS = ["Am","Em","Bm","F#m","C#m","G#m","Dm","Gm","Cm","Fm","Bbm","Ebm"];
 
     var CATALOG = {
-      intervals: [["P1","Perfect Unison","perfect",[[0,0],[0,0]]],["m2","Minor 2nd","minor",[[0,0],[1,1]]],["M2","Major 2nd","major",[[0,0],[1,2]]],["m3","Minor 3rd","minor",[[0,0],[2,3]]],["M3","Major 3rd","major",[[0,0],[2,4]]],["P4","Perfect 4th","perfect",[[0,0],[3,5]]],["A4","Augmented 4th (TT)","augmented",[[0,0],[3,6]]],["d5","Diminished 5th (TT)","diminished",[[0,0],[4,6]]],["P5","Perfect 5th","perfect",[[0,0],[4,7]]],["m6","Minor 6th","minor",[[0,0],[5,8]]],["M6","Major 6th","major",[[0,0],[5,9]]],["m7","Minor 7th","minor",[[0,0],[6,10]]],["M7","Major 7th","major",[[0,0],[6,11]]],["P8","Perfect Octave","perfect",[[0,0],[7,12]]]],
+      intervals: [
+        ["P1","Perfect Unison","perfect",[[0,0],[0,0]]],
+        ["m2","Minor 2nd","minor",[[0,0],[1,1]]],
+        ["M2","Major 2nd","major",[[0,0],[1,2]]],
+        ["m3","Minor 3rd","minor",[[0,0],[2,3]]],
+        ["M3","Major 3rd","major",[[0,0],[2,4]]],
+        ["P4","Perfect 4th","perfect",[[0,0],[3,5]]],
+        ["A4","Augmented 4th (TT)","augmented",[[0,0],[3,6]]],
+        ["d5","Diminished 5th (TT)","diminished",[[0,0],[4,6]]],
+        ["P5","Perfect 5th","perfect",[[0,0],[4,7]]],
+        ["m6","Minor 6th","minor",[[0,0],[5,8]]],
+        ["M6","Major 6th","major",[[0,0],[5,9]]],
+        ["m7","Minor 7th","minor",[[0,0],[6,10]]],
+        ["M7","Major 7th","major",[[0,0],[6,11]]],
+        ["d8","Diminished Octave","diminished",[[0,0],[7,11]]],
+        ["P8","Perfect Octave","perfect",[[0,0],[7,12]]],
+        ["A8","Augmented Octave","augmented",[[0,0],[7,13]]]
+      ],
       triads: [["maj","Major Triad","major",[[0,0],[2,4],[4,7]]],["min","Minor Triad","minor",[[0,0],[2,3],[4,7]]],["aug","Augmented Triad","augmented",[[0,0],[2,4],[4,8]]],["dim","Diminished Triad","diminished",[[0,0],[2,3],[4,6]]]],
       sevenths: [["maj7","Major 7th","major",[[0,0],[2,4],[4,7],[6,11]]],["dom7","Dominant 7th","dominant",[[0,0],[2,4],[4,7],[6,10]]],["min7","Minor 7th","minor",[[0,0],[2,3],[4,7],[6,10]]],["m7b5","Half-Diminished 7th","half_diminished",[[0,0],[2,3],[4,6],[6,10]]],["dim7","Diminished 7th","diminished",[[0,0],[2,3],[4,6],[6,9]]],["aug7","Augmented 7th","augmented",[[0,0],[2,4],[4,8],[6,10]]],["augMaj7","Augmented Major 7th","augmented_major",[[0,0],[2,4],[4,8],[6,11]]]],
       extensions: [["maj9","Major 9th","major",[[0,0],[2,4],[4,7],[6,11],[8,14]]],["dom9","Dominant 9th","dominant",[[0,0],[2,4],[4,7],[6,10],[8,14]]],["min9","Minor 9th","minor",[[0,0],[2,3],[4,7],[6,10],[8,14]]],["maj11","Major 11th","major",[[0,0],[2,4],[4,7],[6,11],[8,14],[10,17]]],["dom11","Dominant 11th","dominant",[[0,0],[2,4],[4,7],[6,10],[8,14],[10,17]]],["min11","Minor 11th","minor",[[0,0],[2,3],[4,7],[6,10],[8,14],[10,17]]],["maj13","Major 13th","major",[[0,0],[2,4],[4,7],[6,11],[8,14],[10,17],[12,21]]],["dom13","Dominant 13th","dominant",[[0,0],[2,4],[4,7],[6,10],[8,14],[10,17],[12,21]]],["min13","Minor 13th","minor",[[0,0],[2,3],[4,7],[6,10],[8,14],[10,17],[12,21]]]]
@@ -373,9 +395,9 @@
       var sorted = arr.slice().sort(function(a,b){ return a - b; });
       return "Octave " + sorted.join(", ");
     }
-    function fmtColors(arr) {
-      if (!arr || !arr.length) return "Diatonic only";
-      return arr.map(function(c){ return c.replace(/_/g, " "); }).join(", ");
+    function fmtColors(arr, includeRare) {
+      var base = (!arr || !arr.length) ? "Diatonic only" : arr.map(function(c){ return c.replace(/_/g, " "); }).join(", ");
+      return base + (includeRare ? " + A8/d8" : "");
     }
     function fmtPlayback(cfg) {
       var autoTxt = cfg.autoToggle ? ("Auto " + cfg.frontSec + "s/" + cfg.backSec + "s") : "Manual";
@@ -403,7 +425,7 @@
       var cc = state.chords;
       $("sumIntKeys").textContent = fmtKeys(ic.keys);
       $("sumIntOctaves").textContent = fmtOctaves(ic.octaves);
-      $("sumIntColors").textContent = fmtColors(ic.colors);
+      $("sumIntColors").textContent = fmtColors(ic.colors, !!ic.includeRareIntervals);
       $("sumIntPlayback").textContent = fmtPlayback(ic);
       $("metaIntervals").textContent = fmtKeys(ic.keys) + " · Oct " + (ic.octaves.length ? ic.octaves.join(",") : "All");
 
@@ -438,6 +460,7 @@
         var cSet = new Set(cfg.colors || []);
         var ccbs = document.querySelectorAll('#colorChips input[type="checkbox"]');
         for (var k = 0; k < ccbs.length; k++) ccbs[k].checked = cSet.has(ccbs[k].value);
+        $("includeRareIntervals").checked = !!state.intervals.includeRareIntervals;
       } else if (id === "modalChordVoicing") {
         $("chordType").value = state.chords.chordType || "all_chords";
         $("chordVoicing").value = state.chords.voicing || "close";
@@ -469,6 +492,7 @@
       }
       if (!$("modalColors").classList.contains("hidden")) {
         cfg.colors = getChecked('#colorChips input[type="checkbox"]');
+        state.intervals.includeRareIntervals = $("includeRareIntervals").checked;
       }
       if (!$("modalChordVoicing").classList.contains("hidden")) {
         state.chords.chordType = $("chordType").value;
@@ -728,6 +752,7 @@
       var modes = cfg.mode ? [cfg.mode] : ["harmonic", "ascending", "descending"];
       var octSet = (cfg.octaves && cfg.octaves.length) ? new Set(cfg.octaves.map(Number)) : null;
       var colorSet = (topic === "intervals" && cfg.colors && cfg.colors.length) ? new Set(cfg.colors) : null;
+      var includeRare = topic === "intervals" && !!cfg.includeRareIntervals;
       var voicingMode = forcedVoicing || cfg.voicing || "close";
       var limit = Math.max(1, Math.min(500, Number(cfg.limit) || 40));
       var out = [];
@@ -748,6 +773,7 @@
 
               for (var itemIdx = 0; itemIdx < items.length; itemIdx++) {
                 var item = items[itemIdx], code = item[0], name = item[1], color = item[2], formula = item[3];
+                if (cat === "intervals" && !includeRare && (code === "A8" || code === "d8")) continue;
                 if (colorSet && !colorSet.has(color)) continue;
 
                 var noteObjs = [], valid = true, allDiatonic = true;
