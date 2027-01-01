@@ -57,8 +57,8 @@
     .card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; }
     .status { font-size:0.95rem; font-weight:600; color:var(--muted); }
     .prompt { margin-top:0.35rem; font-size:1.2rem; font-weight:700; }
-    #paper { display:flex; justify-content:flex-start; align-items:center; width:100%; margin:0.9rem 0; min-height:200px; padding-bottom:0.5rem; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
-    #paper svg { flex-shrink:0; display:block; margin:0 auto; }
+    #paper { display:block; width:100%; max-width:100%; margin:0.9rem 0; min-height:200px; padding:0 0 0.65rem; text-align:center; overflow-x:auto; overflow-y:hidden; white-space:nowrap; -webkit-overflow-scrolling:touch; }
+    #paper svg { display:inline-block !important; max-width:none !important; height:auto; vertical-align:middle; }
     #abcDebug { margin:0.75rem auto 0; padding:0.75rem 0.9rem; max-width:600px; background:var(--panel); border:1px solid var(--border); border-radius:10px; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.85rem; line-height:1.45; white-space:pre-wrap; overflow-x:auto; color:var(--text); }
     .answer { margin:1rem auto 0; padding:1.1rem; max-width:600px; background:var(--answer-bg); border:1px solid #bfdbfe; border-radius:12px; line-height:1.55; font-size:1.05rem; }
     .answer strong { font-size:1.22rem; }
@@ -321,7 +321,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2027-01-01-v20";
+    var APP_VERSION = "2027-01-01-v21";
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -1175,7 +1175,7 @@
       $("prompt").textContent = c.prompt;
       var paperEl = $("paper"); paperEl.innerHTML = "";
       if (typeof ABCJS !== "undefined" && typeof ABCJS.renderAbc === "function") {
-        ABCJS.renderAbc(paperEl, c.abc, { staffwidth: c.staffwidth, scale: 1.2 });
+        ABCJS.renderAbc(paperEl, c.abc, { staffwidth: c.staffwidth, scale: 1.2, add_classes: true });
         if (!paperEl.querySelector("svg")) paperEl.innerHTML = "<pre style='text-align:left;'>" + c.abc + "</pre>";
       } else {
         paperEl.innerHTML = "<pre style='text-align:left;'>" + c.abc + "</pre>";
