@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About — Music Flashcards</title>
+  <style>
+    :root { --bg:#f8fafc; --surface:#fff; --panel:#f1f5f9; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --primary:#2563eb; --primary-soft:#dbeafe; }
+    * { box-sizing:border-box; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); max-width:780px; margin:0 auto; padding:1.5rem 1rem 3.5rem; line-height:1.6; font-size:16px; }
+    .doc { background:var(--surface); border:1px solid #e2e8f0; border-radius:16px; padding:1.5rem 1.4rem 2rem; }
+    .top-bar { display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.25rem; padding-bottom:0.85rem; border-bottom:1px solid #e2e8f0; }
+    h1 { font-size:1.65rem; margin:0; }
+    h2 { font-size:1.25rem; margin:1.6rem 0 0.6rem; padding-bottom:0.35rem; border-bottom:1px solid #e2e8f0; }
+    h3 { font-size:1.05rem; margin:1.2rem 0 0.4rem; }
+    p { margin:0 0 0.85rem; }
+    ul, ol { margin:0 0 0.9rem; padding-left:1.35rem; }
+    li { margin-bottom:0.35rem; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.88em; background:var(--panel); padding:0.15em 0.4em; border-radius:6px; border:1px solid #e2e8f0; }
+    table { width:100%; border-collapse:collapse; margin:0.75rem 0 1rem; font-size:0.95rem; }
+    th, td { text-align:left; padding:0.55rem 0.75rem; border:1px solid var(--border); }
+    th { background:var(--panel); font-weight:700; }
+    .back-link { display:inline-flex; align-items:center; padding:0.42rem 0.85rem; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--primary); font-size:0.9rem; font-weight:600; text-decoration:none; }
+    .back-link:hover { background:var(--primary-soft); border-color:var(--primary); }
+    a { color:var(--primary); }
+    .badge { display:inline-block; font-size:0.78rem; font-weight:600; color:#1e3a8a; background:var(--primary-soft); padding:0.15rem 0.55rem; border-radius:999px; margin-left:0.5rem; vertical-align:middle; }
+  </style>
+</head>
+<body>
+  <article class="doc">
+    <div class="top-bar">
+      <h1>Music Flashcards <span class="badge">v18</span></h1>
+      <a class="back-link" href="index.html">← Back to App</a>
+    </div>
+
+    <p>A single-file, browser-based flashcard trainer designed for <strong>piano sight-reading and ear training</strong>. It renders standard music notation via <code>abcjs</code> and plays back chords, intervals, and cadences directly in the browser with <code>ABCJS.synth</code> (plus a Web Audio API fallback).</p>
+
+    <h2>Features</h2>
+    <ul>
+      <li><strong>Topic-Oriented Landing Page:</strong> Quickly launch <strong>Intervals</strong>, <strong>Chords</strong>, or <strong>Cadences</strong> using the top-level selector and a single <strong>Start</strong> button.</li>
+      <li><strong>Independent Sticky Preferences:</strong> Each topic saves its own settings separately in <code>localStorage</code> (<code>musicFlashcardsTopicPrefs_v11</code>), so switching between topics preserves your keys, octave range, voicings, and playback timers.</li>
+      <li><strong>Common-Practice Piano Engraving:</strong>
+        <ul>
+          <li>Defaults to the comfortable sight-reading register (<strong>Octaves 3, 4, and 5</strong>).</li>
+          <li>Automatically applies <code>8va</code> / <code>15ma</code> / <code>8vb</code> / <code>15mb</code> markers and switches to the grand staff when notes cross past standard single-staff ledger thresholds.</li>
+          <li>Filters out extreme enharmonic spellings and excludes rare augmented/diminished octaves (<code>A8</code> / <code>d8</code>) by default.</li>
+        </ul>
+      </li>
+      <li><strong>Audio Playback:</strong> Plays cards at true sounding pitch using <code>ABCJS.synth</code> (FluidR3_GM soundfont) with a built-in Web Audio API triangle-wave fallback.</li>
+      <li><strong>Auto-Advance &amp; Debug Mode:</strong> Configurable front/back display timers, card limits, and an optional <strong>Debug</strong> toggle to inspect the generated ABC notation directly beneath the staff.</li>
+    </ul>
+
+    <h2>Study Topics</h2>
+
+    <h3>1. Intervals</h3>
+    <ul>
+      <li><strong>Keys (multi-select):</strong> Any combination of major and minor keys (none selected = all keys).</li>
+      <li><strong>Piano Octave:</strong> Defaults to <strong>Octaves 3, 4, 5</strong>; supports the full 88-key range (<code>A0–C8</code>).</li>
+      <li><strong>Color / Quality (multi-select):</strong> Defaults to <strong>Diatonic only</strong> (none selected). Options: <code>perfect</code>, <code>major</code>, <code>minor</code>, <code>augmented</code>, <code>diminished</code>.</li>
+      <li><strong>Rare Octaves Toggle:</strong> <code>Include rare octaves (A8 / d8)</code> is <strong>off</strong> by default.</li>
+    </ul>
+
+    <h3>2. Chords</h3>
+    <ul>
+      <li><strong>Keys &amp; Piano Octave:</strong> Independent multi-select keys and octave range (defaults to <code>3–5</code>).</li>
+      <li><strong>Chord Types:</strong> <code>All chord types</code>, <code>Triads</code>, <code>7th Chords</code>, <code>7th Chords (common voicing)</code>, <code>7th Chord Extensions</code>, and <code>7th Chord Extensions (common voicings)</code>.</li>
+      <li><strong>Voicing:</strong>
+        <ul>
+          <li><code>Close position</code> (with optional <strong>Include inversions</strong> toggle).</li>
+          <li><code>Shell (LH + RH)</code> — root in LH, guide tones in RH (omits 5th).</li>
+          <li><code>Drop 2 (LH + RH)</code> — root + 5th/lower voice in LH, upper guide tones in RH.</li>
+          <li><code>Open extensions (LH + RH)</code> — root + 7th in LH, 3rd/extensions spread in RH.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>3. Cadences</h3>
+    <ul>
+      <li><strong>Keys &amp; Piano Octave:</strong> Independent multi-select keys and upper-voice center register (defaults to <code>3–5</code>).</li>
+      <li><strong>Progressions (grouped by Common / Genre):</strong>
+        <ul>
+          <li><strong>Common / Classical:</strong> <code>I–V–I</code>, <code>I–V7–I</code>, <code>I–IV–I</code> (Plagal), <code>I–IV–V–I</code>, <code>I–ii–V–I</code>, <code>I–IV–V</code> (Half), <code>I–V–vi</code> (Deceptive).</li>
+          <li><strong>Jazz:</strong> <code>ii7–V7–Imaj7</code>, <code>Imaj7–ii7–V7–Imaj7</code>, <code>iiø7–V7–i7</code> (Minor).</li>
+          <li><strong>Pop / Rock:</strong> <code>I–V–vi–IV</code>, <code>I–vi–IV–V</code> (50s), <code>I–♭VII–IV–I</code>.</li>
+        </ul>
+      </li>
+      <li><strong>Voicing &amp; Voice Leading:</strong> Supports <code>Close position</code> (minimal-motion smooth voice leading in the RH), <code>Shell (LH + RH)</code>, <code>Drop 2 (LH + RH)</code>, and <code>Open extensions (LH + RH)</code>.</li>
+    </ul>
+
+    <h2>Usage</h2>
+    <ol>
+      <li>Open <code>index.html</code> in any modern web browser (no build step or server required; an internet connection is used to load <code>abcjs</code> and the soundfont from CDN).</li>
+      <li>Select <strong>Intervals</strong>, <strong>Chords</strong>, or <strong>Cadences</strong> to view or adjust that topic's options.</li>
+      <li>Click <strong>Start</strong> to launch the session.</li>
+    </ol>
+
+    <h3>Keyboard Shortcuts</h3>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>Space</code></td><td>Show answer</td></tr>
+        <tr><td><code>P</code></td><td>Play card audio</td></tr>
+        <tr><td><code>Enter</code> or <code>→</code></td><td>Next card</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Tech Stack &amp; Versioning</h2>
+    <ul>
+      <li><strong>Rendering &amp; Audio:</strong> <a href="https://www.abcjs.net/" target="_blank" rel="noopener">abcjs</a> <code>6.4.4</code> + Web Audio API fallback.</li>
+      <li><strong>Persistence:</strong> Browser <code>localStorage</code> (<code>musicFlashcardsTopicPrefs_v11</code>).</li>
+      <li><strong>Cache-Busting:</strong> Update <code>APP_VERSION</code> at the top of the <code>&lt;script&gt;</code> tag in <code>index.html</code> (currently <code>2027-01-01-v18</code>) when deploying updates so browsers automatically reload the latest version.</li>
+    </ul>
+
+    <h2>Legacy Anki Workflow</h2>
+    <p>Earlier versions included Python generators (<code>generate_intervals.py</code> / <code>generate_intervals_by_key_clef_octave.py</code>) that exported tab-delimited text files (<code>all_music_intervals_organized.txt</code>) for importing into Anki with <code>key_&lt;Key&gt;</code>, <code>treble</code>/<code>bass</code>, and <code>octave_&lt;N&gt;</code> tags. Use the current single-file <code>index.html</code> app for interactive practice with live audio, voicings, and cadences.</p>
+  </article>
+</body>
+</html>
