@@ -57,8 +57,8 @@
     .card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; }
     .status { font-size:0.95rem; font-weight:600; color:var(--muted); }
     .prompt { margin-top:0.35rem; font-size:1.2rem; font-weight:700; }
-    #paper { display:flex; justify-content:center; align-items:center; margin:0.9rem 0; min-height:200px; overflow-x:auto; }
-    #paper svg { max-width:100%; height:auto; }
+    #paper { display:flex; justify-content:flex-start; align-items:center; width:100%; margin:0.9rem 0; min-height:200px; padding-bottom:0.5rem; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
+    #paper svg { flex-shrink:0; display:block; margin:0 auto; }
     #abcDebug { margin:0.75rem auto 0; padding:0.75rem 0.9rem; max-width:600px; background:var(--panel); border:1px solid var(--border); border-radius:10px; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.85rem; line-height:1.45; white-space:pre-wrap; overflow-x:auto; color:var(--text); }
     .answer { margin:1rem auto 0; padding:1.1rem; max-width:600px; background:var(--answer-bg); border:1px solid #bfdbfe; border-radius:12px; line-height:1.55; font-size:1.05rem; }
     .answer strong { font-size:1.22rem; }
@@ -321,7 +321,7 @@
   </div>
 
   <script>
-    var APP_VERSION = "2027-01-01-v19";
+    var APP_VERSION = "2027-01-01-v20";
     (function checkVersion() {
       try {
         var savedVer = localStorage.getItem("musicFlashcardsVersion");
@@ -659,8 +659,9 @@
       if (c.isCadence && c.chordMidiSeq) {
         c.chordMidiSeq.forEach(function (ch, idx) {
           var t = now + idx * 0.9;
+          var isLastExtended = (c.chordMidiSeq.length % 2 === 1 && idx === c.chordMidiSeq.length - 1);
           var vol = Math.min(0.22, 0.6 / Math.max(1, ch.length));
-          ch.forEach(function (m) { playMidiNote(ctx, m, t, 0.85, vol); });
+          ch.forEach(function (m) { playMidiNote(ctx, m, t, isLastExtended ? 1.6 : 0.85, vol); });
         });
         return;
       }
@@ -844,6 +845,19 @@
       return "X:1\n" + meter + "\n" + unitLen + "\nK:" + keyName + "\nV:1 clef=" + clefMode + "\n" + formatOttava(seqNotes, spec.octShift, spec.marker, keyAccs, isHarmonic) + "|]";
     }
 
+    function formatCadenceMeasures(tokens) {
+      var bars = [];
+      for (var i = 0; i < tokens.length; i += 2) {
+        if (i + 1 < tokens.length) {
+          bars.push(tokens[i] + " " + tokens[i + 1]);
+        } else {
+          // Single chord in final 4/4 measure (L:1/2): extend to a whole note (duration 2)
+          bars.push(tokens[i] + "2");
+        }
+      }
+      return bars.join(" | ") + " |]";
+    }
+
     function bestVoiceLeading(chordPitches, prevRh) {
       var n = chordPitches.length;
       if (!prevRh || !prevRh.length) return chordPitches;
@@ -970,8 +984,10 @@
               ? formatAbcPitch(ch[0].l, ch[0].acc, ch[0].o, keyAccs)
               : "[" + ch.map(function (n) { return formatAbcPitch(n.l, n.acc, n.o, keyAccs); }).join("") + "]";
           });
-          var abc = "X:1\nM:4/4\nL:1/2\n%%score {1 | 2}\nK:" + keyName + "\nV:1 clef=treble\n" + v1Parts.join(" ") + "|]\nV:2 clef=bass\n" + v2Parts.join(" ") + "|]";
-          var audioAbc = "X:1\nM:4/4\nL:1/2\nQ:1/4=96\n%%MIDI program 0\n%%score {1 | 2}\nK:" + keyName + "\nV:1 clef=treble\n" + v1Parts.join(" ") + "|]\nV:2 clef=bass\n" + v2Parts.join(" ") + "|]";
+          var v1Body = formatCadenceMeasures(v1Parts);
+          var v2Body = formatCadenceMeasures(v2Parts);
+          var abc = "X:1\nM:4/4\nL:1/2\n%%score {1 | 2}\nK:" + keyName + "\nV:1 clef=treble\n" + v1Body + "\nV:2 clef=bass\n" + v2Body;
+          var audioAbc = "X:1\nM:4/4\nL:1/2\nQ:1/4=96\n%%MIDI program 0\n%%score {1 | 2}\nK:" + keyName + "\nV:1 clef=treble\n" + v1Body + "\nV:2 clef=bass\n" + v2Body;
 
           out.push({
             isCadence: true,
@@ -980,7 +996,7 @@
             audioAbc: audioAbc,
             mode: "harmonic",
             chordMidiSeq: chordMidiSeq,
-            staffwidth: Math.round((220 + def.steps.length * 75) * 1.15),
+            staffwidth: Math.round((200 + def.steps.length * 85) * 1.15),
             answerTitle: def.name,
             answerNotes: def.romans.join(" → ") + " (" + chordSymbols.join(" → ") + ")",
             answerMeta: "Key: " + keyLabel + " · Genre: " + def.genre + " · Voicing: " + vDesc
